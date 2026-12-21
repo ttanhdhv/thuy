@@ -8214,31 +8214,120 @@ ${cleanedWordPage2}
             updateBulkStatsToolbar(list);
         }
 
+        function resolveTemplateIdFromStat(rec) {
+            if (rec.formSnapshot && rec.formSnapshot.selectedTemplateId) {
+                const sid = rec.formSnapshot.selectedTemplateId;
+                if (BUILTIN_IDS.includes(sid) || appState.customTemplates.some(t => t.id === sid)) return sid;
+            }
+            const tName = String(rec.tplName || '').trim().toLowerCase();
+            if (tName) {
+                const bMatch = BUILTIN_TEMPLATES.find(t =>
+                    tName === String(t.shortTitle || '').toLowerCase() ||
+                    tName === String(t.name || '').toLowerCase() ||
+                    tName.startsWith(t.id.slice(1) + '.') ||
+                    tName.includes('mẫu ' + t.id.slice(1))
+                );
+                if (bMatch) return bMatch.id;
+                const cMatch = appState.customTemplates.find(t => tName === String(t.name || '').toLowerCase());
+                if (cMatch) return cMatch.id;
+            }
+            return (rec.phanLoai === 'Chứng chỉ') ? 'T5' : 'T1';
+        }
+
+        function setInputValSafe(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.value = val ?? '';
+        }
+
         function loadStatRecordToCompose(statId) {
             const rec = appState.printedStats.find(r => r.id === statId);
             if (!rec) return;
 
             switchMainTab('compose');
-            if (rec.formSnapshot && BUILTIN_IDS.includes(rec.formSnapshot.selectedTemplateId)) {
-                applyFormSnapshot(rec.formSnapshot);
-            } else if (rec.formSnapshot && appState.customTemplates.some(t => t.id === rec.formSnapshot.selectedTemplateId)) {
+            const targetTpl = resolveTemplateIdFromStat(rec);
+
+            if (rec.formSnapshot && (BUILTIN_IDS.includes(rec.formSnapshot.selectedTemplateId) || appState.customTemplates.some(t => t.id === rec.formSnapshot.selectedTemplateId))) {
                 applyFormSnapshot(rec.formSnapshot);
             } else {
-                const targetTpl = (rec.phanLoai === 'Chứng chỉ') ? 'T5' : 'T1';
-                selectTemplate(targetTpl);
-                document.getElementById('inp-kinh-gui').value = rec.kinhGui || '';
-                document.getElementById('inp-ten-nguoi-ky').value = rec.nguoiKy || 'TS. Đoàn Văn Minh';
-                if (targetTpl === 'T5') {
-                    document.getElementById('t5-ten-cc').value = rec.nganh || 'Chứng chỉ Giáo dục Quốc phòng An ninh';
-                    appState.t5List = [{ danhXung: 'ông', hoTen: rec.hoTen || '' }];
-                    renderT5PeopleInputs();
-                } else {
-                    document.getElementById('t1-ho-ten').value = rec.hoTen || '';
-                    document.getElementById('t1-nganh').value = rec.nganh || '';
-                    document.getElementById('t1-so-hieu').value = rec.soHieu || '';
-                    document.getElementById('t1-so-vao-so').value = rec.soVaoSo || '';
+                // Khôi phục thông tin hành chính chung
+                const rawSoDi = String(rec.soCvDi || '').trim();
+                const cleanSoDi = rawSoDi.replace(/\s*\/\s*ĐHV-CTNH$/i, '').replace(/^\.\.\.$/, '').trim();
+                setInputValSafe('inp-so-cv-di', cleanSoDi);
+
+                if (rec.ngayCvDi) {
+                    const dParts = String(rec.ngayCvDi).split('/');
+                    if (dParts.length >= 3) {
+                        setInputValSafe('inp-ngay-ky', dParts[0].trim());
+                        setInputValSafe('inp-thang-ky', dParts[1].trim());
+                        setInputValSafe('inp-nam-ky', dParts[2].trim());
+                    }
                 }
-                renderA4Preview();
+                setInputValSafe('inp-kinh-gui', rec.kinhGui || '');
+                setInputValSafe('inp-ten-nguoi-ky', rec.nguoiKy || 'TS. Đoàn Văn Minh');
+
+                // Tách số & ngày công văn đến / giấy giới thiệu
+                const rawCvDen = String(rec.cvDen || '').trim();
+                const dateInParen = rawCvDen.match(/\(([^)]+)\)/);
+                const parsedDenDate = dateInParen ? dateInParen[1].trim() : '';
+                const parsedDenNo = rawCvDen.replace(/^GGT\s*/i, '').replace(/\([^)]*\)/g, '').trim();
+
+                if (targetTpl === 'T6') {
+                    setInputValSafe('t6-so-ggt', parsedDenNo);
+                    setInputValSafe('t6-ngay-ggt', parsedDenDate);
+                } else {
+                    setInputValSafe('inp-so-cv-den', parsedDenNo);
+                    setInputValSafe('inp-ngay-cv-den', parsedDenDate);
+                }
+
+                // Khôi phục thông tin theo đúng mẫu đã chọn
+                const cleanName = (rec.hoTen && !String(rec.hoTen).startsWith('(')) ? String(rec.hoTen).trim() : '';
+                if (targetTpl === 'T1') {
+                    setInputValSafe('t1-ho-ten', cleanName);
+                    setInputValSafe('t1-nganh', rec.nganh || '');
+                    setInputValSafe('t1-so-hieu', rec.soHieu || '');
+                    setInputValSafe('t1-so-vao-so', rec.soVaoSo || '');
+                } else if (targetTpl === 'T2') {
+                    const names = cleanName ? cleanName.split(',').map(x => x.trim()).filter(Boolean) : [''];
+                    appState.t2List = names.map(n => ({ danhXung: 'ông', hoTen: n, loaiVb: rec.nganh || 'bằng Cử nhân' }));
+                    renderT2PeopleInputs();
+                } else if (targetTpl === 'T3') {
+                    setInputValSafe('t3-ho-ten', cleanName);
+                } else if (targetTpl === 'T4') {
+                    setInputValSafe('t4-ho-ten', cleanName);
+                    setInputValSafe('t4-chuyen-nganh', rec.nganh || '');
+                    setInputValSafe('t4-so-hieu', rec.soHieu || '');
+                    setInputValSafe('t4-so-vao-so', rec.soVaoSo || '');
+                } else if (targetTpl === 'T5') {
+                    setInputValSafe('t5-ten-cc', rec.nganh || 'Chứng chỉ Giáo dục Quốc phòng An ninh');
+                    const names = cleanName ? cleanName.split(',').map(x => x.trim()).filter(Boolean) : [''];
+                    appState.t5List = names.map(n => ({ danhXung: 'ông', hoTen: n }));
+                    renderT5PeopleInputs();
+                } else if (targetTpl === 'T6') {
+                    setInputValSafe('t6-ho-ten', cleanName);
+                    setInputValSafe('t6-nganh', rec.nganh || '');
+                    setInputValSafe('t6-so-hieu', rec.soHieu || '');
+                    setInputValSafe('t6-so-vao-so', rec.soVaoSo || '');
+                } else if (targetTpl === 'T7') {
+                    setInputValSafe('t7-ho-ten', cleanName);
+                    setInputValSafe('t7-nganh-gia', rec.nganh || '');
+                } else if (targetTpl === 'T8') {
+                    setInputValSafe('t8-ho-ten', cleanName);
+                    setInputValSafe('t8-chuyen-nganh', rec.nganh || '');
+                    setInputValSafe('t8-so-hieu', rec.soHieu || '');
+                    setInputValSafe('t8-so-vao-so', rec.soVaoSo || '');
+                } else if (targetTpl === 'T9') {
+                    setInputValSafe('t9-ho-ten', cleanName);
+                    setInputValSafe('t9-nganh', rec.nganh || '');
+                    setInputValSafe('t9-so-hieu', rec.soHieu || '');
+                    setInputValSafe('t9-so-vao-so', rec.soVaoSo || '');
+                } else {
+                    appState.customFieldValues.ho_ten = cleanName;
+                    appState.customFieldValues.nganh = rec.nganh || '';
+                    appState.customFieldValues.so_hieu = rec.soHieu || '';
+                    appState.customFieldValues.so_vao_so = rec.soVaoSo || '';
+                }
+
+                selectTemplate(targetTpl, true);
             }
 
             appState.loadedStatId = rec.id;
@@ -8247,7 +8336,8 @@ ${cleanedWordPage2}
                 banner.classList.remove('hidden');
                 banner.classList.add('flex');
             }
-            showToast(`Đã nạp hồ sơ "${rec.hoTen}" lên biểu mẫu để chỉnh sửa / in lại!`, 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Đã nạp hồ sơ "${rec.hoTen}" (${targetTpl}) lên biểu mẫu để chỉnh sửa / in lại!`, 'success');
         }
 
         function deleteStatRecord(statId) {
@@ -9266,9 +9356,15 @@ ${cleanedWordPage2}
         }
 
         function mergeRemoteStatsPreservingPending(localList, remoteList) {
+            const localArr = Array.isArray(localList) ? localList : [];
+            const localById = new Map(localArr.filter(x => x && x.id).map(x => [String(x.id), x]));
             const remote = Array.isArray(remoteList) ? remoteList : [];
             const remoteIds = new Set(remote.map(x => x && String(x.id)));
-            const syncedRemote = remote.map(x => Object.assign({}, x, { syncStatus: 'synced' }));
+            const syncedRemote = remote.map(x => {
+                const localMatch = x && x.id ? localById.get(String(x.id)) : null;
+                const snap = x.formSnapshot || (localMatch ? localMatch.formSnapshot : null) || null;
+                return Object.assign({}, x, { syncStatus: 'synced', formSnapshot: snap });
+            });
             const missingLocal = (Array.isArray(localList) ? localList : []).filter(x => {
                 if (!x || !x.id) return false;
                 const isInit = String(x.id).startsWith('ST_INIT_');
