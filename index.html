@@ -2822,6 +2822,14 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                         <p class="text-xs text-slate-500 mt-0.5">Tự động ghi nhận mỗi khi in công văn. Hỗ trợ tìm kiếm nhanh, nạp lại để sửa và xuất bảng tổng hợp Excel.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-bulk-delete-stats" onclick="deleteSelectedStats()" class="hidden px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Xóa đã chọn (<span id="bulk-selected-count">0</span>)</span>
+                        </button>
+                        <button type="button" id="btn-bulk-clear-stats" onclick="clearSelectedStats()" class="hidden px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>Bỏ chọn</span>
+                        </button>
                         <button type="button" onclick="openManualStatModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5">
                             <i class="fa-solid fa-plus text-blue-600"></i>
                             <span>Thêm thủ công</span>
@@ -2868,6 +2876,9 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] border-b border-slate-200 whitespace-nowrap">
+                                <th class="p-3 font-bold text-center w-10">
+                                    <input type="checkbox" id="stats-select-all" onchange="toggleSelectAllStats(this.checked)" title="Chọn / bỏ chọn tất cả dòng đang hiển thị" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer align-middle">
+                                </th>
                                 <th class="p-3 font-bold text-center">STT</th>
                                 <th class="p-3 font-bold">Thời gian in</th>
                                 <th class="p-3 font-bold">Số CV đi</th>
@@ -8039,6 +8050,61 @@ ${cleanedWordPage2}
             });
         }
 
+        const selectedStatIds = new Set();
+
+        function updateBulkStatsToolbar(visibleList) {
+            const validIds = new Set(appState.printedStats.map(r => r.id));
+            for (const id of Array.from(selectedStatIds)) {
+                if (!validIds.has(id)) selectedStatIds.delete(id);
+            }
+            const count = selectedStatIds.size;
+            const btnDel = document.getElementById('btn-bulk-delete-stats');
+            const btnClr = document.getElementById('btn-bulk-clear-stats');
+            const countEl = document.getElementById('bulk-selected-count');
+            if (countEl) countEl.textContent = String(count);
+            if (btnDel) btnDel.classList.toggle('hidden', count === 0);
+            if (btnClr) btnClr.classList.toggle('hidden', count === 0);
+
+            const selectAllEl = document.getElementById('stats-select-all');
+            if (selectAllEl) {
+                const list = visibleList || getFilteredStats();
+                const visibleSelected = list.filter(r => selectedStatIds.has(r.id)).length;
+                selectAllEl.disabled = list.length === 0;
+                selectAllEl.checked = list.length > 0 && visibleSelected === list.length;
+                selectAllEl.indeterminate = visibleSelected > 0 && visibleSelected < list.length;
+            }
+        }
+
+        function toggleSelectStat(statId, checked) {
+            if (checked) {
+                selectedStatIds.add(statId);
+            } else {
+                selectedStatIds.delete(statId);
+            }
+            const cb = document.querySelector(`#stats-tbody input[data-stat-id="${CSS.escape(statId)}"]`);
+            const tr = cb ? cb.closest('tr') : null;
+            if (tr) {
+                tr.classList.toggle('bg-red-50/60', checked);
+                tr.classList.toggle('hover:bg-red-50/80', checked);
+                tr.classList.toggle('hover:bg-blue-50/50', !checked);
+            }
+            updateBulkStatsToolbar(getFilteredStats());
+        }
+
+        function toggleSelectAllStats(checked) {
+            const list = getFilteredStats();
+            list.forEach(r => {
+                if (checked) selectedStatIds.add(r.id);
+                else selectedStatIds.delete(r.id);
+            });
+            renderStatsView();
+        }
+
+        function clearSelectedStats() {
+            selectedStatIds.clear();
+            renderStatsView();
+        }
+
         function renderStatsView() {
             const list = getFilteredStats();
             const now = new Date();
@@ -8059,11 +8125,13 @@ ${cleanedWordPage2}
             if (!tbody) return;
 
             if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="14" class="p-8 text-center text-slate-400 font-medium">Không tìm thấy hồ sơ nào khớp với bộ lọc hiện tại.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="15" class="p-8 text-center text-slate-400 font-medium">Không tìm thấy hồ sơ nào khớp với bộ lọc hiện tại.</td></tr>`;
+                updateBulkStatsToolbar(list);
                 return;
             }
 
             tbody.innerHTML = list.map((r, idx) => {
+                const isSelected = selectedStatIds.has(r.id);
                 let cloudBadge = '';
                 if (appState.gsConfig.webAppUrl) {
                     if (r.syncStatus === 'synced') {
@@ -8075,7 +8143,10 @@ ${cleanedWordPage2}
                     }
                 }
                 return `
-                <tr class="hover:bg-blue-50/50 transition">
+                <tr class="${isSelected ? 'bg-red-50/60 hover:bg-red-50/80' : 'hover:bg-blue-50/50'} transition">
+                    <td class="p-2.5 text-center">
+                        <input type="checkbox" data-stat-id="${escHtml(r.id)}" ${isSelected ? 'checked' : ''} onchange="toggleSelectStat('${escHtml(r.id)}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer align-middle">
+                    </td>
                     <td class="p-2.5 text-center font-semibold text-slate-500">${idx + 1}</td>
                     <td class="p-2.5 whitespace-nowrap text-slate-600">
                         <div>${escHtml(r.printedAt)}</div>
@@ -8105,6 +8176,7 @@ ${cleanedWordPage2}
                 </tr>
                 `;
             }).join('');
+            updateBulkStatsToolbar(list);
         }
 
         function loadStatRecordToCompose(statId) {
@@ -8150,6 +8222,7 @@ ${cleanedWordPage2}
             }
             openConfirmModal('Xóa bản ghi thống kê', 'Bạn có chắc muốn xóa dòng hồ sơ này khỏi Sổ thống kê (và trên Google Sheets nếu đang kết nối)?', () => {
                 appState.printedStats = appState.printedStats.filter(r => r.id !== statId);
+                selectedStatIds.delete(statId);
                 saveStatsToStorage();
                 deleteStatFromGSheets(statId);
                 populateStatMonthOptions();
@@ -8157,6 +8230,33 @@ ${cleanedWordPage2}
                 closeConfirmModal();
                 showToast('Đã xóa bản ghi khỏi Sổ thống kê!', 'info');
             });
+        }
+
+        function deleteSelectedStats() {
+            if (!hasPermission('delete')) {
+                showToast('Tài khoản của bạn không có quyền xóa bản ghi thống kê!', 'warn');
+                return;
+            }
+            const idsToDelete = Array.from(selectedStatIds);
+            if (idsToDelete.length === 0) {
+                showToast('Vui lòng tích chọn ít nhất 1 dòng cần xóa!', 'warn');
+                return;
+            }
+            openConfirmModal(
+                `Xóa ${idsToDelete.length} bản ghi thống kê`,
+                `Bạn có chắc muốn xóa ${idsToDelete.length} dòng hồ sơ đã chọn khỏi Sổ thống kê (và trên Google Sheets nếu đang kết nối)? Thao tác này không thể hoàn tác.`,
+                () => {
+                    const idSet = new Set(idsToDelete);
+                    appState.printedStats = appState.printedStats.filter(r => !idSet.has(r.id));
+                    selectedStatIds.clear();
+                    saveStatsToStorage();
+                    populateStatMonthOptions();
+                    renderStatsView();
+                    closeConfirmModal();
+                    showToast(`Đã xóa ${idsToDelete.length} bản ghi khỏi Sổ thống kê!`, 'info');
+                    deleteMultipleStatsFromGSheets(idsToDelete);
+                }
+            );
         }
 
         function exportStatsToExcelXls() {
@@ -8918,17 +9018,19 @@ ${cleanedWordPage2}
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return await response.json();
             } catch (err) {
-                // Dự phòng khi chạy từ file:// hoặc iframe sandbox chặn đọc CORS sau redirect 302 của Google
-                if (payload && payload.action !== 'mergeAll') {
-                    await fetch(url, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload)
-                    });
-                    return { ok: true, opaque: true };
+                // Dự phòng khi chạy từ file:// hoặc trình duyệt chặn đọc phản hồi sau redirect 302 của Google Apps Script
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (payload && payload.action === 'mergeAll') {
+                    await new Promise(r => setTimeout(r, 850));
+                    const readBack = await getFromGSheetsApi(url);
+                    if (readBack && readBack.ok) return readBack;
                 }
-                throw err;
+                return { ok: true, opaque: true };
             }
         }
 
@@ -9089,7 +9191,7 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
-                if (showFeedback) showToast(`Đã đồng bộ 2 chiều (${appState.printedStats.length} công văn, ${appState.uqPrintedStats.length} ủy quyền) với Google Sheets!`, 'success');
+                if (showFeedback) showToast(`Đã đồng bộ 2 chiều (${appState.printedStats.length} công văn) với Google Sheets!`, 'success');
             } catch (err) {
                 if (showFeedback) showToast('Đồng bộ thất bại! Dữ liệu vẫn được giữ an toàn trên máy để thử lại sau.', 'warn');
             } finally {
@@ -9135,7 +9237,7 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
-                showToast(`Đã tải ${appState.printedStats.length} công văn và ${appState.uqPrintedStats.length} ủy quyền từ Google Sheets về máy!`, 'success');
+                showToast(`Đã tải ${appState.printedStats.length} công văn từ Google Sheets về máy!`, 'success');
             } catch (err) {
                 showToast('Không thể tải dữ liệu từ Google Sheets. Hãy kiểm tra lại link Web App!', 'error');
             } finally {
@@ -9187,6 +9289,28 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
             } catch (e) {
                 showToast('Đã xóa trên máy, nhưng chưa xóa được trên Google Sheets (kiểm tra mạng).', 'warn');
+            }
+        }
+
+        async function deleteMultipleStatsFromGSheets(statIds) {
+            const url = appState.gsConfig.webAppUrl;
+            if (!url || !Array.isArray(statIds) || statIds.length === 0) return;
+            const realIds = statIds.filter(id => id && !String(id).startsWith('ST_INIT_'));
+            if (realIds.length === 0) return;
+            let failed = 0;
+            for (const id of realIds) {
+                try {
+                    await postToGSheetsApi(url, { action: 'deleteStat', id });
+                } catch (e) {
+                    failed++;
+                }
+            }
+            appState.gsConfig.lastSyncAt = nowTimeStr();
+            saveGSheetsConfigToStorage();
+            if (failed > 0) {
+                showToast(`Đã xóa trên máy, nhưng có ${failed}/${realIds.length} dòng chưa xóa được trên Google Sheets.`, 'warn');
+            } else {
+                showToast(`Đã đồng bộ xóa ${realIds.length} dòng lên Google Sheets!`, 'success');
             }
         }
 
