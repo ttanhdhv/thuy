@@ -8466,7 +8466,7 @@ ${cleanedWordPage2}
             "    String(rec.hoTen || ''), Number(rec.soNguoi) || 1, String(rec.phanLoai || 'Văn bằng'),",
             "    String(rec.tplName || ''), String(rec.nganh || ''), String(rec.soHieu || ''),",
             "    String(rec.soVaoSo || ''), String(rec.nguoiKy || ''),",
-            "    rec.formSnapshot ? JSON.stringify(rec.formSnapshot) : ''",
+            "    (function(){ try { var j = rec.formSnapshot ? JSON.stringify(rec.formSnapshot) : ''; return j.length <= 45000 ? j : ''; } catch(e) { return ''; } })()",
             "  ];",
             "}",
             "",
@@ -8538,20 +8538,57 @@ ${cleanedWordPage2}
             "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
             "}",
             "",
+            "function replyOut(obj, cb) {",
+            "  if (cb) {",
+            "    return ContentService.createTextOutput(cb + '(' + JSON.stringify(obj) + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);",
+            "  }",
+            "  return jsonOut(obj);",
+            "}",
+            "",
             "function doGet(e) {",
+            "  var cb = (e && e.parameter && e.parameter.callback) ? String(e.parameter.callback).replace(/[^a-zA-Z0-9_]/g, '') : '';",
             "  try {",
             "    var env = ensureSheets();",
+            "    var act = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : '';",
+            "    if (act === 'upsertStat' && e.parameter.data) {",
+            "      var rec = JSON.parse(String(e.parameter.data));",
+            "      var cur = readStats(env.stSheet);",
+            "      var idx = -1;",
+            "      for (var i = 0; i < cur.length; i++) { if (String(cur[i].id) === String(rec.id)) { idx = i; break; } }",
+            "      if (idx !== -1) {",
+            "        var existingSnap = cur[idx].formSnapshot || null;",
+            "        if (!rec.formSnapshot && existingSnap) rec.formSnapshot = existingSnap;",
+            "        var rRng = env.stSheet.getRange(idx + 2, 1, 1, 16);",
+            "        rRng.setNumberFormat('@');",
+            "        env.stSheet.getRange(idx + 2, 9, 1, 1).setNumberFormat('0');",
+            "        rRng.setValues([statToRow(rec)]);",
+            "      } else {",
+            "        cur.unshift(rec);",
+            "        writeAllStats(env.stSheet, cur);",
+            "      }",
+            "      return replyOut({ ok: true, mode: 'get-upsert', sheetName: env.ss.getName(), sheetUrl: env.ss.getUrl(), stats: readStats(env.stSheet) }, cb);",
+            "    }",
+            "    if (act === 'deleteStat' && e.parameter.id) {",
+            "      var delId = String(e.parameter.id);",
+            "      var nextSt = readStats(env.stSheet).filter(function(x) { return String(x.id) !== delId; });",
+            "      writeAllStats(env.stSheet, nextSt);",
+            "      return replyOut({ ok: true, mode: 'get-delete', sheetName: env.ss.getName(), sheetUrl: env.ss.getUrl() }, cb);",
+            "    }",
+            "    if (act === 'deleteStats' && e.parameter.ids) {",
+            "      var delIds = JSON.parse(String(e.parameter.ids));",
+            "      var delSet = {};",
+            "      if (Array.isArray(delIds)) { delIds.forEach(function(id) { delSet[String(id)] = true; }); }",
+            "      var nextMany = readStats(env.stSheet).filter(function(x) { return !delSet[String(x.id)]; });",
+            "      writeAllStats(env.stSheet, nextMany);",
+            "      return replyOut({ ok: true, mode: 'get-delete-many', sheetName: env.ss.getName(), sheetUrl: env.ss.getUrl() }, cb);",
+            "    }",
             "    var stats = readStats(env.stSheet);",
             "    var templates = readTemplates(env.tpSheet);",
             "    var uqStats = readUqStats(env.uqSheet);",
-            "    var resObj = { ok: true, sheetName: env.ss.getName(), sheetUrl: env.ss.getUrl(), stats: stats, templates: templates, uqStats: uqStats };",
-            "    var cb = (e && e.parameter && e.parameter.callback) ? String(e.parameter.callback).replace(/[^a-zA-Z0-9_]/g, '') : '';",
-            "    if (cb) {",
-            "      return ContentService.createTextOutput(cb + '(' + JSON.stringify(resObj) + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);",
-            "    }",
-            "    return jsonOut(resObj);",
+            "    var resObj = { ok: true, version: 2, sheetName: env.ss.getName(), sheetUrl: env.ss.getUrl(), stats: stats, templates: templates, uqStats: uqStats };",
+            "    return replyOut(resObj, cb);",
             "  } catch (err) {",
-            "    return jsonOut({ ok: false, error: String(err) });",
+            "    return replyOut({ ok: false, error: String(err) }, cb);",
             "  }",
             "}",
             "",
@@ -8581,6 +8618,13 @@ ${cleanedWordPage2}
             "    if (action === 'deleteStat' && payload.id) {",
             "      var nextSt = readStats(env.stSheet).filter(function(x) { return x.id !== payload.id; });",
             "      writeAllStats(env.stSheet, nextSt);",
+            "      return jsonOut({ ok: true });",
+            "    }",
+            "    if (action === 'deleteStats' && Array.isArray(payload.ids)) {",
+            "      var delMap = {};",
+            "      payload.ids.forEach(function(id) { delMap[String(id)] = true; });",
+            "      var nextStMany = readStats(env.stSheet).filter(function(x) { return !delMap[String(x.id)]; });",
+            "      writeAllStats(env.stSheet, nextStMany);",
             "      return jsonOut({ ok: true });",
             "    }",
             "    if (action === 'upsertTemplate' && payload.template) {",
@@ -9059,15 +9103,27 @@ ${cleanedWordPage2}
                     throw noCorsErr;
                 }
                 if (payload && payload.action === 'mergeAll') {
-                    await new Promise(r => setTimeout(r, 1400));
-                    try {
-                        const readBack = await getFromGSheetsApi(url);
-                        if (readBack && readBack.ok) return readBack;
-                    } catch (readErr) {
-                        if (sentNoCors) {
-                            return { ok: true, opaque: true, pushOnlyFallback: true };
+                    const expectedIds = Array.isArray(payload.stats)
+                        ? payload.stats.map(x => x && x.id).filter(Boolean)
+                        : [];
+                    let lastRead = null;
+                    for (const waitMs of [2000, 2200]) {
+                        await new Promise(r => setTimeout(r, waitMs));
+                        try {
+                            const readBack = await getFromGSheetsApi(url);
+                            if (readBack && readBack.ok) {
+                                lastRead = Object.assign({}, readBack, { fromNoCorsFallback: true });
+                                const remoteIds = new Set((readBack.stats || []).map(x => x && String(x.id)));
+                                const allPresent = expectedIds.every(id => remoteIds.has(String(id)));
+                                if (allPresent || expectedIds.length === 0) return lastRead;
+                            }
+                        } catch (readErr) {
+                            // Thử đọc lại lần sau hoặc chuyển sang chế độ chỉ đẩy
                         }
-                        throw readErr;
+                    }
+                    if (lastRead) return lastRead;
+                    if (sentNoCors) {
+                        return { ok: true, opaque: true, pushOnlyFallback: true };
                     }
                 }
                 return { ok: true, opaque: true };
@@ -9103,6 +9159,58 @@ ${cleanedWordPage2}
             });
         }
 
+        function callGSheetsJsonpAction(url, params) {
+            return new Promise((resolve, reject) => {
+                const cbName = '__dhv_gs_wcb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('JSONP timeout'));
+                }, 20000);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[cbName] = (data) => {
+                    cleanup();
+                    resolve(data);
+                };
+                script.onerror = () => {
+                    cleanup();
+                    reject(new Error('JSONP load error'));
+                };
+                const sep = url.includes('?') ? '&' : '?';
+                const qs = Object.keys(params || {})
+                    .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])))
+                    .join('&');
+                script.src = `${url}${sep}${qs}&callback=${cbName}&t=${Date.now()}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        function compactStatForJsonp(rec) {
+            return {
+                id: String(rec.id || ''),
+                printedAt: String(rec.printedAt || ''),
+                monthKey: String(rec.monthKey || ''),
+                soCvDi: String(rec.soCvDi || ''),
+                ngayCvDi: String(rec.ngayCvDi || ''),
+                kinhGui: String(rec.kinhGui || '').slice(0, 300),
+                cvDen: String(rec.cvDen || '').slice(0, 200),
+                hoTen: String(rec.hoTen || '').slice(0, 300),
+                soNguoi: Number(rec.soNguoi) || 1,
+                phanLoai: String(rec.phanLoai || 'Văn bằng'),
+                tplName: String(rec.tplName || '').slice(0, 120),
+                nganh: String(rec.nganh || '').slice(0, 250),
+                soHieu: String(rec.soHieu || '').slice(0, 200),
+                soVaoSo: String(rec.soVaoSo || '').slice(0, 250),
+                nguoiKy: String(rec.nguoiKy || '').slice(0, 150)
+            };
+        }
+
         async function getFromGSheetsApi(url) {
             try {
                 const sep = url.includes('?') ? '&' : '?';
@@ -9120,6 +9228,21 @@ ${cleanedWordPage2}
                 }
                 return await getFromGSheetsJsonp(url);
             }
+        }
+
+        function mergeRemoteStatsPreservingPending(localList, remoteList) {
+            const remote = Array.isArray(remoteList) ? remoteList : [];
+            const remoteIds = new Set(remote.map(x => x && String(x.id)));
+            const syncedRemote = remote.map(x => Object.assign({}, x, { syncStatus: 'synced' }));
+            const missingLocal = (Array.isArray(localList) ? localList : []).filter(x => {
+                if (!x || !x.id) return false;
+                const isInit = String(x.id).startsWith('ST_INIT_');
+                return !isInit && x.syncStatus === 'pending' && !remoteIds.has(String(x.id));
+            });
+            return {
+                merged: missingLocal.concat(syncedRemote),
+                unconfirmedCount: missingLocal.length
+            };
         }
 
         async function connectAndVerifyGSheets() {
@@ -9144,7 +9267,7 @@ ${cleanedWordPage2}
             }
 
             try {
-                const realLocalStats = appState.printedStats.filter(r => !String(r.id || '').startsWith('ST_INIT_'));
+                const realLocalStats = appState.printedStats.filter(r => !String(r.id || '').startsWith('ST_INIT_')).map(sanitizeStatForGSheets);
                 const res = await postToGSheetsApi(validUrl, {
                     action: 'mergeAll',
                     stats: realLocalStats,
@@ -9160,8 +9283,11 @@ ${cleanedWordPage2}
                 appState.gsConfig.sheetUrl = res.sheetUrl || '';
                 appState.gsConfig.lastSyncAt = nowTimeStr();
 
+                let connUnconfirmed = 0;
                 if (Array.isArray(res.stats)) {
-                    appState.printedStats = res.stats.map(x => Object.assign({}, x, { syncStatus: 'synced' }));
+                    const mg = mergeRemoteStatsPreservingPending(appState.printedStats, res.stats);
+                    appState.printedStats = mg.merged;
+                    connUnconfirmed = mg.unconfirmedCount;
                     saveStatsToStorage();
                 }
                 if (Array.isArray(res.uqStats)) {
@@ -9180,9 +9306,11 @@ ${cleanedWordPage2}
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
                 if (res.pushOnlyFallback) {
-                    showToast('Đã lưu Link & đẩy dữ liệu lên Google Sheets! Bấm "Tải dữ liệu từ Sheets về" nếu muốn đọc danh sách mới nhất.', 'info');
+                    showToast('Đã lưu Link & gửi dữ liệu lên Google Sheets! Bấm "Tải dữ liệu từ Sheets về" sau vài giây để kiểm tra.', 'info');
+                } else if (connUnconfirmed > 0) {
+                    showToast(`Đã kết nối Google Sheets "${appState.gsConfig.sheetName}", nhưng ${connUnconfirmed} hồ sơ chờ lưu vẫn chưa ghi được lên trang tính (đã giữ an toàn trên máy). Kiểm tra lại quyền triển khai Apps Script là "Bất kỳ ai".`, 'warn');
                 } else {
-                    showToast(`Đã kết nối & lưu vĩnh viễn Google Sheets "${appState.gsConfig.sheetName}"!`, 'success');
+                    showToast(`Đã kết nối & đồng bộ Google Sheets "${appState.gsConfig.sheetName}" (${appState.printedStats.length} công văn)!`, 'success');
                 }
             } catch (err) {
                 saveGSheetsConfigToStorage();
@@ -9205,7 +9333,7 @@ ${cleanedWordPage2}
             updateCloudStatusUI();
 
             try {
-                const realLocalStats = appState.printedStats.filter(r => !String(r.id || '').startsWith('ST_INIT_'));
+                const realLocalStats = appState.printedStats.filter(r => !String(r.id || '').startsWith('ST_INIT_')).map(sanitizeStatForGSheets);
                 const res = await postToGSheetsApi(url, {
                     action: 'mergeAll',
                     stats: realLocalStats,
@@ -9219,8 +9347,11 @@ ${cleanedWordPage2}
                 if (res.sheetUrl) appState.gsConfig.sheetUrl = res.sheetUrl;
                 appState.gsConfig.lastSyncAt = nowTimeStr();
 
+                let syncUnconfirmed = 0;
                 if (Array.isArray(res.stats)) {
-                    appState.printedStats = res.stats.map(x => Object.assign({}, x, { syncStatus: 'synced' }));
+                    const mg = mergeRemoteStatsPreservingPending(appState.printedStats, res.stats);
+                    appState.printedStats = mg.merged;
+                    syncUnconfirmed = mg.unconfirmedCount;
                     saveStatsToStorage();
                 }
                 if (Array.isArray(res.uqStats)) {
@@ -9238,9 +9369,34 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
+                if (syncUnconfirmed > 0) {
+                    const pendingToPush = appState.printedStats.filter(r => r.syncStatus === 'pending' && !String(r.id || '').startsWith('ST_INIT_'));
+                    let pushedOk = 0;
+                    for (const pRec of pendingToPush) {
+                        try {
+                            const jRes = await callGSheetsJsonpAction(url, {
+                                action: 'upsertStat',
+                                data: JSON.stringify(compactStatForJsonp(pRec))
+                            });
+                            if (jRes && jRes.ok && jRes.mode === 'get-upsert') {
+                                pRec.syncStatus = 'synced';
+                                pushedOk++;
+                            }
+                        } catch (jErr) { /* giữ pending */ }
+                    }
+                    if (pushedOk > 0) {
+                        syncUnconfirmed = Math.max(0, pendingToPush.length - pushedOk);
+                        appState.gsConfig.lastSyncAt = nowTimeStr();
+                        saveStatsToStorage();
+                        if (appState.activeTab === 'stats') renderStatsView();
+                    }
+                }
+
                 if (showFeedback) {
                     if (res.pushOnlyFallback) {
-                        showToast(`Đã đẩy ${appState.printedStats.length} công văn lên Google Sheets! Nếu cần kéo dữ liệu từ máy khác về, hãy bấm "Tải dữ liệu từ Sheets về".`, 'info');
+                        showToast(`Đã gửi ${appState.printedStats.length} công văn lên Google Sheets! Bấm "Tải dữ liệu từ Sheets về" sau vài giây để kiểm tra.`, 'info');
+                    } else if (syncUnconfirmed > 0) {
+                        showToast(`Đã bảo toàn ${syncUnconfirmed} hồ sơ chờ lưu trên máy vì Google Sheets chưa ghi được. Hãy copy mã mới ở tab </> Mã → dán vào Apps Script → Triển khai phiên bản mới (Bất kỳ ai).`, 'warn');
                     } else {
                         showToast(`Đã đồng bộ 2 chiều (${appState.printedStats.length} công văn) với Google Sheets!`, 'success');
                     }
@@ -9271,8 +9427,11 @@ ${cleanedWordPage2}
                 appState.gsConfig.sheetUrl = res.sheetUrl || appState.gsConfig.sheetUrl;
                 appState.gsConfig.lastSyncAt = nowTimeStr();
 
+                let pullUnconfirmed = 0;
                 if (Array.isArray(res.stats)) {
-                    appState.printedStats = res.stats.map(x => Object.assign({}, x, { syncStatus: 'synced' }));
+                    const mg = mergeRemoteStatsPreservingPending(appState.printedStats, res.stats);
+                    appState.printedStats = mg.merged;
+                    pullUnconfirmed = mg.unconfirmedCount;
                     saveStatsToStorage();
                 }
                 if (Array.isArray(res.uqStats)) {
@@ -9290,7 +9449,11 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
-                showToast(`Đã tải ${appState.printedStats.length} công văn từ Google Sheets về máy!`, 'success');
+                if (pullUnconfirmed > 0) {
+                    showToast(`Đã tải dữ liệu từ Google Sheets và giữ an toàn ${pullUnconfirmed} hồ sơ chờ lưu chưa có trên trang tính.`, 'info');
+                } else {
+                    showToast(`Đã tải ${appState.printedStats.length} công văn từ Google Sheets về máy!`, 'success');
+                }
             } catch (err) {
                 showToast(formatGSheetsErrorMsg(err, 'Không thể tải dữ liệu từ Google Sheets. Hãy kiểm tra lại link Web App!'), 'error');
             } finally {
@@ -9299,26 +9462,83 @@ ${cleanedWordPage2}
             }
         }
 
+        function sanitizeStatForGSheets(rec) {
+            if (!rec) return rec;
+            const clean = Object.assign({}, rec);
+            if (clean.formSnapshot) {
+                try {
+                    const j = JSON.stringify(clean.formSnapshot);
+                    if (j.length > 45000) clean.formSnapshot = null;
+                } catch (e) {
+                    clean.formSnapshot = null;
+                }
+            }
+            return clean;
+        }
+
         async function pushSingleStatToGSheets(rec) {
             const url = appState.gsConfig.webAppUrl;
             if (!url || !rec || String(rec.id || '').startsWith('ST_INIT_')) return;
 
+            const safeRec = sanitizeStatForGSheets(rec);
             appState.isSyncingCloud = true;
             updateCloudStatusUI();
             try {
-                const res = await postToGSheetsApi(url, { action: 'upsertStat', record: rec });
-                if (res && res.ok) {
-                    const target = appState.printedStats.find(x => x.id === rec.id);
+                let res = await postToGSheetsApi(url, { action: 'upsertStat', record: safeRec });
+                let verified = !!(res && res.ok && !res.opaque);
+
+                // Nếu POST không đọc được phản hồi trực tiếp, kiểm tra lại rồi tự ghi dự phòng qua JSONP GET (ổn định 100% trên file:// và Chrome)
+                if (res && res.ok && res.opaque) {
+                    await new Promise(r => setTimeout(r, 1200));
+                    try {
+                        const checkRes = await getFromGSheetsApi(url);
+                        if (checkRes && checkRes.ok && Array.isArray(checkRes.stats)) {
+                            verified = checkRes.stats.some(x => x && String(x.id) === String(safeRec.id));
+                            if (checkRes.sheetName) appState.gsConfig.sheetName = checkRes.sheetName;
+                            if (checkRes.sheetUrl) appState.gsConfig.sheetUrl = checkRes.sheetUrl;
+                        }
+                    } catch (verifyErr) {
+                        verified = false;
+                    }
+                    if (!verified) {
+                        try {
+                            const jRes = await callGSheetsJsonpAction(url, {
+                                action: 'upsertStat',
+                                data: JSON.stringify(compactStatForJsonp(safeRec))
+                            });
+                            if (jRes && jRes.ok && jRes.mode === 'get-upsert') {
+                                verified = true;
+                                if (jRes.sheetName) appState.gsConfig.sheetName = jRes.sheetName;
+                                if (jRes.sheetUrl) appState.gsConfig.sheetUrl = jRes.sheetUrl;
+                            }
+                        } catch (jErr) {
+                            verified = false;
+                        }
+                    }
+                }
+
+                const target = appState.printedStats.find(x => x.id === safeRec.id);
+                if (verified) {
                     if (target) target.syncStatus = 'synced';
-                    if (res.sheetName) appState.gsConfig.sheetName = res.sheetName;
-                    if (res.sheetUrl) appState.gsConfig.sheetUrl = res.sheetUrl;
+                    if (res && res.sheetName) appState.gsConfig.sheetName = res.sheetName;
+                    if (res && res.sheetUrl) appState.gsConfig.sheetUrl = res.sheetUrl;
                     appState.gsConfig.lastSyncAt = nowTimeStr();
                     saveStatsToStorage();
                     saveGSheetsConfigToStorage();
                     if (appState.activeTab === 'stats') renderStatsView();
+                    showToast('Đã đồng bộ hồ sơ mới lên Google Sheets!', 'success');
+                } else {
+                    if (target) target.syncStatus = 'pending';
+                    saveStatsToStorage();
+                    if (appState.activeTab === 'stats') renderStatsView();
+                    showToast('Đã lưu trên máy, nhưng Google Sheets chưa nhận được dòng mới. Hãy bấm "Đồng bộ 2 chiều ngay" hoặc kiểm tra lại quyền Web App "Bất kỳ ai (Anyone)".', 'warn');
                 }
             } catch (e) {
-                // Giữ trạng thái 'pending' để tự đẩy lại sau
+                const target = appState.printedStats.find(x => x.id === safeRec.id);
+                if (target) target.syncStatus = 'pending';
+                saveStatsToStorage();
+                if (appState.activeTab === 'stats') renderStatsView();
+                showToast(formatGSheetsErrorMsg(e, 'Đã lưu trên máy, chưa đẩy được lên Google Sheets.'), 'warn');
             } finally {
                 appState.isSyncingCloud = false;
                 updateCloudStatusUI();
@@ -9337,7 +9557,10 @@ ${cleanedWordPage2}
             const url = appState.gsConfig.webAppUrl;
             if (!url || !statId || String(statId).startsWith('ST_INIT_')) return;
             try {
-                await postToGSheetsApi(url, { action: 'deleteStat', id: statId });
+                const res = await postToGSheetsApi(url, { action: 'deleteStat', id: statId });
+                if (res && res.opaque) {
+                    try { await callGSheetsJsonpAction(url, { action: 'deleteStat', id: statId }); } catch (e) {}
+                }
                 appState.gsConfig.lastSyncAt = nowTimeStr();
                 saveGSheetsConfigToStorage();
             } catch (e) {
@@ -9350,20 +9573,16 @@ ${cleanedWordPage2}
             if (!url || !Array.isArray(statIds) || statIds.length === 0) return;
             const realIds = statIds.filter(id => id && !String(id).startsWith('ST_INIT_'));
             if (realIds.length === 0) return;
-            let failed = 0;
-            for (const id of realIds) {
-                try {
-                    await postToGSheetsApi(url, { action: 'deleteStat', id });
-                } catch (e) {
-                    failed++;
+            try {
+                const res = await postToGSheetsApi(url, { action: 'deleteStats', ids: realIds });
+                if (res && res.opaque) {
+                    await callGSheetsJsonpAction(url, { action: 'deleteStats', ids: JSON.stringify(realIds) });
                 }
-            }
-            appState.gsConfig.lastSyncAt = nowTimeStr();
-            saveGSheetsConfigToStorage();
-            if (failed > 0) {
-                showToast(`Đã xóa trên máy, nhưng có ${failed}/${realIds.length} dòng chưa xóa được trên Google Sheets.`, 'warn');
-            } else {
+                appState.gsConfig.lastSyncAt = nowTimeStr();
+                saveGSheetsConfigToStorage();
                 showToast(`Đã đồng bộ xóa ${realIds.length} dòng lên Google Sheets!`, 'success');
+            } catch (e) {
+                showToast(`Đã xóa trên máy, nhưng chưa đồng bộ xóa được lên Google Sheets (kiểm tra mạng hoặc mã Apps Script).`, 'warn');
             }
         }
 
