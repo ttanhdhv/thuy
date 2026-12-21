@@ -1336,6 +1336,16 @@
                 <!-- CỘT TRÁI: CHỌN MẪU & FORM NHẬP LIỆU (44%) -->
                 <div class="no-print w-full xl:w-[44%]">
                     <div class="space-y-4">
+                        <!-- Khay neo thanh Sửa trên giấy (tự động dời sang bên trái khi bật Sửa trên giấy) -->
+                        <div id="compose-edit-left-dock" class="hidden sticky top-[68px] z-20 bg-white/95 backdrop-blur-md rounded-3xl p-3.5 shadow-md border-2 border-blue-200 space-y-2.5">
+                            <div class="flex items-center justify-between pb-1.5 border-b border-blue-100">
+                                <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-pen-nib text-blue-600"></i>
+                                    <span>Bảng điều khiển Sửa trên giấy</span>
+                                </span>
+                                <span class="text-[10.5px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Đang ghim bên trái</span>
+                            </div>
+                        </div>
 
                         <!-- Banner báo đang nạp hồ sơ cũ từ Sổ thống kê -->
                         <div id="loaded-stat-banner" class="hidden items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">
@@ -2343,7 +2353,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                         </div>
 
                         <!-- Hàng 2: Công tắc Gạt & Chế độ xem nhanh -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100 text-xs">
+                        <div id="compose-row2-controls" class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100 text-xs">
                             <div class="flex flex-wrap items-center gap-4">
                                 <label class="switch-pill switch-red text-slate-700 font-medium">
                                     <input type="checkbox" id="chk-screen-red" checked="" onchange="toggleScreenRedHighlight()">
@@ -2430,6 +2440,24 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                                         <button type="button" onmousedown="event.preventDefault()" onclick="paperExecFormat('justifyCenter')" class="paper-fmt-btn" title="Căn giữa"><i class="fa-solid fa-align-center"></i></button>
                                         <button type="button" onmousedown="event.preventDefault()" onclick="paperExecFormat('justifyRight')" class="paper-fmt-btn" title="Căn phải"><i class="fa-solid fa-align-right"></i></button>
                                         <button type="button" onmousedown="event.preventDefault()" onclick="paperExecFormat('justifyFull')" class="paper-fmt-btn" title="Căn đều 2 bên"><i class="fa-solid fa-align-justify"></i></button>
+
+                                        <div class="h-4 w-px bg-blue-200 mx-0.5"></div>
+
+                                        <select id="sel-direct-lh-compose" onchange="paperApplyExactSelectionLineHeight(this.value, 'compose')" class="h-7 px-1.5 rounded-lg border border-blue-200 bg-white text-[11.5px] font-bold text-blue-950 outline-none cursor-pointer" title="Chọn nhanh giãn dòng cho vùng chữ đang bôi đen">
+                                            <option value="">Giãn dòng...</option>
+                                            <option value="1.00">1.0</option>
+                                            <option value="1.10">1.1</option>
+                                            <option value="1.15">1.15</option>
+                                            <option value="1.20">1.2</option>
+                                            <option value="1.25">1.25</option>
+                                            <option value="1.30">1.3</option>
+                                            <option value="1.35">1.35</option>
+                                            <option value="1.40">1.4</option>
+                                            <option value="1.50">1.5</option>
+                                            <option value="1.60">1.6</option>
+                                            <option value="1.75">1.75</option>
+                                            <option value="2.00">2.0</option>
+                                        </select>
                                     </div>
 
                                     <div class="flex items-center gap-1.5">
@@ -3487,15 +3515,15 @@ PHÓ TRƯỞNG PHÒNG</textarea>
         };
 
         const DEFAULT_BUILTIN_TEMPLATES = [
-            { id: 'T1', shortTitle: '1. VB chi tiết', shortSub: 'Cử nhân / Kỹ sư', icon: 'fa-file-lines', name: 'Mẫu 1 • Xác minh Văn bằng chi tiết (1 bằng: Cử nhân / Kỹ sư)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T2', shortTitle: '2. VB trùng khớp', shortSub: '1 hoặc nhiều người', icon: 'fa-circle-check', name: 'Mẫu 2 • Xác minh Văn bằng trùng khớp (1 hoặc nhiều người)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T3', shortTitle: '3. Nhiều bằng', shortSub: '1 người: CN + ThS', icon: 'fa-layer-group', name: 'Mẫu 3 • Xác minh Nhiều văn bằng (1 người: Cử nhân + Thạc sĩ)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T4', shortTitle: '4. Bằng Thạc sĩ', shortSub: 'Chi tiết Thạc sĩ', icon: 'fa-graduation-cap', name: 'Mẫu 4 • Xác minh Bằng Thạc sĩ (chi tiết)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T5', shortTitle: '5. Chứng chỉ', shortSub: 'GDQP-AN trùng khớp', icon: 'fa-award', name: 'Mẫu 5 • Xác minh Chứng chỉ trùng khớp (GDQP-AN / Chứng chỉ khác)', category: 'Chứng chỉ', trichYeu: 'V/v xác minh chứng chỉ' },
-            { id: 'T6', shortTitle: '6. Giấy giới thiệu', shortSub: 'Cán bộ đến trực tiếp', icon: 'fa-id-card', name: 'Mẫu 6 • Xác minh văn bằng qua Giấy giới thiệu (đến trực tiếp)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T7', shortTitle: '7. Không phải ĐHV', shortSub: 'Bằng giả / Xóa tên', icon: 'fa-triangle-exclamation', name: 'Mẫu 7 • Trả lời không phải bằng ĐHV cấp / SV bị xóa tên', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T8', shortTitle: '8. ThS & Học tập', shortSub: 'Quân đội / Công an', icon: 'fa-shield-halved', name: 'Mẫu 8 • Xác minh Bằng Thạc sĩ & Quá trình học tập (QĐ / CA)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng' },
-            { id: 'T9', shortTitle: '9. Công dân (CA)', shortSub: 'CCCD, HKTT & Học tập', icon: 'fa-user-shield', name: 'Mẫu 9 • Xác minh Văn bằng & Quá trình học tập công dân (Công an)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng và quá trình học tập của công dân' }
+            { id: 'T1', shortTitle: '1. VB chi tiết', shortSub: 'Cử nhân / Kỹ sư', icon: 'fa-file-lines', name: 'Mẫu 1 • Xác minh Văn bằng chi tiết (1 bằng: Cử nhân / Kỹ sư)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T2', shortTitle: '2. VB trùng khớp', shortSub: '1 hoặc nhiều người', icon: 'fa-circle-check', name: 'Mẫu 2 • Xác minh Văn bằng trùng khớp (1 hoặc nhiều người)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T3', shortTitle: '3. Nhiều bằng', shortSub: '1 người: CN + ThS', icon: 'fa-layer-group', name: 'Mẫu 3 • Xác minh Nhiều văn bằng (1 người: Cử nhân + Thạc sĩ)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T4', shortTitle: '4. Bằng Thạc sĩ', shortSub: 'Chi tiết Thạc sĩ', icon: 'fa-graduation-cap', name: 'Mẫu 4 • Xác minh Bằng Thạc sĩ (chi tiết)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T5', shortTitle: '5. Chứng chỉ', shortSub: 'GDQP-AN trùng khớp', icon: 'fa-award', name: 'Mẫu 5 • Xác minh Chứng chỉ trùng khớp (GDQP-AN / Chứng chỉ khác)', category: 'Chứng chỉ', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T6', shortTitle: '6. Giấy giới thiệu', shortSub: 'Cán bộ đến trực tiếp', icon: 'fa-id-card', name: 'Mẫu 6 • Xác minh văn bằng qua Giấy giới thiệu (đến trực tiếp)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T7', shortTitle: '7. Không phải ĐHV', shortSub: 'Bằng giả / Xóa tên', icon: 'fa-triangle-exclamation', name: 'Mẫu 7 • Trả lời không phải bằng ĐHV cấp / SV bị xóa tên', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T8', shortTitle: '8. ThS & Học tập', shortSub: 'Quân đội / Công an', icon: 'fa-shield-halved', name: 'Mẫu 8 • Xác minh Bằng Thạc sĩ & Quá trình học tập (QĐ / CA)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' },
+            { id: 'T9', shortTitle: '9. Công dân (CA)', shortSub: 'CCCD, HKTT & Học tập', icon: 'fa-user-shield', name: 'Mẫu 9 • Xác minh Văn bằng & Quá trình học tập công dân (Công an)', category: 'Văn bằng', trichYeu: 'V/v xác minh văn bằng, chứng chỉ' }
         ];
 
         let BUILTIN_TEMPLATES = JSON.parse(JSON.stringify(DEFAULT_BUILTIN_TEMPLATES));
@@ -5458,12 +5486,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const custom = appState.customTemplates.find(t => t.id === tplId);
                 const tyInput = document.getElementById('inp-trich-yeu');
                 if (tyInput) {
-                    if (tplId === 'T9') {
-                        const cdTen = document.getElementById('t9-ho-ten')?.value.trim();
-                        tyInput.value = cdTen
-                            ? `V/v xác minh văn bằng và quá trình học tập của công dân ${cdTen}`
-                            : 'V/v xác minh văn bằng và quá trình học tập của công dân';
-                    } else if (builtin && builtin.trichYeu) {
+                    if (builtin && builtin.trichYeu) {
                         tyInput.value = builtin.trichYeu;
                     } else if (custom && custom.trichYeu) {
                         tyInput.value = custom.trichYeu;
@@ -6160,7 +6183,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
             const ngayKy = document.getElementById('inp-ngay-ky')?.value.trim() || '';
             const thangKy = document.getElementById('inp-thang-ky')?.value.trim() || '12';
             const namKy = document.getElementById('inp-nam-ky')?.value.trim() || '2026';
-            const trichYeu = document.getElementById('inp-trich-yeu')?.value.trim() || 'V/v xác minh văn bằng';
+            const trichYeu = document.getElementById('inp-trich-yeu')?.value.trim() || 'V/v xác minh văn bằng, chứng chỉ';
             const kinhGui = document.getElementById('inp-kinh-gui')?.value.trim() || '';
             const boldKg = document.getElementById('chk-bold-kinhgui')?.checked;
             const loaiCvDen = document.getElementById('inp-loai-cv-den')?.value || 'Công văn số';
@@ -6207,7 +6230,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
 
             // 2. Dòng Kính gửi
             const kinhGuiHtml = `
-                <p style="margin: 10pt 0 10pt 0; text-indent: 0; font-size: 14pt; line-height: 1.42; text-align: center;">
+                <p style="margin: 22pt 0 20pt 0; text-indent: 0; font-size: 14pt; line-height: 1.42; text-align: center;">
                     Kính gửi: ${wrapRed(kinhGui, '..................................................', boldKg, 'hdr_kinh_gui')}
                 </p>
             `;
@@ -6759,7 +6782,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
             document.getElementById('inp-nam-ky').value = '2026';
 
             if (tpl === 'T1') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Phòng Đào tạo - Học viện Công nghệ Bưu chính Viễn thông';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn số';
                 document.getElementById('inp-so-cv-den').value = '2237/HV-ĐT';
@@ -6778,7 +6801,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 document.getElementById('t1-nguoi-ky').value = 'GS.TS. Đinh Xuân Khoa';
                 document.getElementById('t1-chuc-vu').value = 'Hiệu trưởng';
             } else if (tpl === 'T2') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Cơ sở cai nghiện ma túy số 1 tỉnh Lâm Đồng';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn';
                 document.getElementById('inp-so-cv-den').value = '1047/CV-CSCNMT';
@@ -6789,7 +6812,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 ];
                 renderT2PeopleInputs();
             } else if (tpl === 'T3') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Trường Đại học Khoa học Tự nhiên, Đại học Quốc gia Hà Nội';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn số';
                 document.getElementById('inp-so-cv-den').value = '4778/ĐHKHTN-ĐT';
@@ -6803,7 +6826,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 ];
                 renderT3DegreesInputs();
             } else if (tpl === 'T4') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Trường Đại học Khoa học Tự nhiên, Đại học Quốc gia Hà Nội';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn số';
                 document.getElementById('inp-so-cv-den').value = '4778/ĐHKHTN-ĐT';
@@ -6820,7 +6843,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 document.getElementById('t4-nguoi-ky').value = '';
                 document.getElementById('t4-chuc-vu').value = '';
             } else if (tpl === 'T5') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh chứng chỉ';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn';
                 document.getElementById('inp-so-cv-den').value = '3079/ĐHSP-KTĐBCL';
@@ -6831,7 +6854,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 ];
                 renderT5PeopleInputs();
             } else if (tpl === 'T6') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Bộ Tư lệnh Cảnh Vệ - Bộ Công An';
                 document.getElementById('t6-ngay-nhan').value = '09/12/2026';
                 document.getElementById('t6-so-ggt').value = '694/GGT-K01-P2';
@@ -6851,7 +6874,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 document.getElementById('t6-nguoi-ky').value = 'GS.TS. Nguyễn Huy Bằng';
                 document.getElementById('t6-chuc-vu').value = 'Hiệu trưởng';
             } else if (tpl === 'T7') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Công ty Cổ phần Sữa Việt Nam';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn';
                 document.getElementById('inp-so-cv-den').value = '12/10/CV-NS.CNHN/2026';
@@ -6869,7 +6892,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 document.getElementById('t7-loai-ban-sao').value = 'Cử nhân';
                 document.getElementById('t7-nganh-gia').value = 'Quản trị Kinh doanh';
             } else if (tpl === 'T8') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Tiểu đoàn 2 – Trung đoàn CSCĐ số 9, tỉnh Tây Ninh';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn số';
                 document.getElementById('inp-so-cv-den').value = '2214/D2-TCT';
@@ -6888,7 +6911,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 document.getElementById('t8-tu-nam').value = '2019';
                 document.getElementById('t8-den-nam').value = '2021';
             } else if (tpl === 'T9') {
-                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng và quá trình học tập của công dân Tống Thị Khánh Hà';
+                document.getElementById('inp-trich-yeu').value = 'V/v xác minh văn bằng, chứng chỉ';
                 document.getElementById('inp-kinh-gui').value = 'Công an xã Hàm Thuận, tỉnh Lâm Đồng.';
                 document.getElementById('inp-loai-cv-den').value = 'Công văn số';
                 document.getElementById('inp-so-cv-den').value = '2856/CAX';
@@ -7114,24 +7137,36 @@ PHÓ TRƯỞNG PHÒNG</textarea>
             paper.setAttribute('contenteditable', appState.directEditA4 ? 'true' : 'false');
             if (paperLp2) paperLp2.setAttribute('contenteditable', appState.directEditA4 ? 'true' : 'false');
             const tb = document.getElementById('compose-direct-edit-toolbar');
-            if (tb) tb.classList.toggle('hidden', !appState.directEditA4);
+            const row2 = document.getElementById('compose-row2-controls');
+            const leftDock = document.getElementById('compose-edit-left-dock');
             const stickyCard = document.getElementById('compose-sticky-card');
+            const topRows = stickyCard ? stickyCard.querySelector('.top-action-rows') : null;
+
+            if (tb) tb.classList.toggle('hidden', !appState.directEditA4);
             if (stickyCard) {
-                stickyCard.classList.toggle('is-transparent-edit', appState.directEditA4);
+                stickyCard.classList.toggle('is-transparent-edit', false);
                 if (!appState.directEditA4) {
                     stickyCard.classList.remove('compact-top-rows');
                     if (appState.qrDragMode) { appState.qrDragMode = false; updateQrOffsetUI(); }
                 }
             }
             if (appState.directEditA4) {
+                if (leftDock) {
+                    if (row2) leftDock.appendChild(row2);
+                    if (tb) leftDock.appendChild(tb);
+                    leftDock.classList.remove('hidden');
+                }
                 btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-blue-600 bg-blue-600 text-white shadow-sm transition flex items-center gap-1.5';
                 lbl.textContent = 'Sửa trên giấy: BẬT';
                 appState.activePaperId = 'a4-paper';
                 updatePaperTuningLabels('compose');
                 updatePageHeightMeters('compose');
                 paper.focus();
-                showToast('Đã mở thanh chỉnh sửa trực tiếp! Bôi đen chữ để đổi cỡ chữ, hoặc chỉnh giãn dòng & bảng ngay phía trên tờ giấy.', 'info');
+                showToast('Đã chuyển bảng Sửa trên giấy sang bên trái để trang A4 thoáng và dễ nhìn hơn!', 'info');
             } else {
+                if (topRows && row2) topRows.appendChild(row2);
+                if (stickyCard && tb) stickyCard.appendChild(tb);
+                if (leftDock) leftDock.classList.add('hidden');
                 clearActiveTableCellHighlight();
                 btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5';
                 lbl.textContent = 'Sửa trên giấy: TẮT';
@@ -10029,6 +10064,28 @@ ${cleanedWordPage2}
             if (scope === 'uq' && appState.uqDirectEditA4) toggleDirectEditOnUqA4();
         }
 
+        function paperApplyExactSelectionLineHeight(rawVal, scope) {
+            const val = parseFloat(rawVal);
+            if (isNaN(val) || val < 0.8 || val > 3.0) return;
+            const paper = restorePaperSelectionIfNeeded(scope);
+            if (!paper) return;
+            const sel = window.getSelection();
+            const range = (sel && sel.rangeCount > 0) ? sel.getRangeAt(0) : appState.paperSelectionRange;
+            const blocks = range ? getSelectedLeafBlocks(paper, range) : [];
+            if (blocks.length === 0) {
+                showToast('Hãy bôi đen đoạn văn hoặc đặt con trỏ vào dòng cần giãn dòng!', 'info');
+                return;
+            }
+            const formatted = val.toFixed(2);
+            blocks.forEach(blk => {
+                blk.style.lineHeight = formatted;
+            });
+            const lbl = document.getElementById(`lbl-tune-lh-${scope}`);
+            if (lbl) lbl.textContent = formatted;
+            markScopeManualEdited(scope);
+            if (scope === 'compose') applyA4Zoom(); else applyUqA4Zoom();
+        }
+
         function paperTuneLayout(scope, prop, delta) {
             const paper = restorePaperSelectionIfNeeded(scope);
             if (!paper) return;
@@ -10066,6 +10123,11 @@ ${cleanedWordPage2}
                     lastLh = nextRatio;
                 });
                 setTxt(`lbl-tune-lh-${scope}`, lastLh.toFixed(2));
+                const selLh = document.getElementById(`sel-direct-lh-${scope}`);
+                if (selLh) {
+                    const matched = Array.from(selLh.options).find(o => o.value && Math.abs(parseFloat(o.value) - lastLh) < 0.01);
+                    selLh.value = matched ? matched.value : '';
+                }
                 markScopeManualEdited(scope);
                 if (scope === 'compose') applyA4Zoom(); else applyUqA4Zoom();
                 return;
