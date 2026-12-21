@@ -1438,7 +1438,7 @@
                                 <div class="flex items-center justify-between mb-1">
                                     <label class="ui-label !mb-0">Kính gửi (Cơ quan / Đơn vị yêu cầu)</label>
                                     <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
-                                        <input type="checkbox" id="chk-bold-kinhgui" checked="" onchange="onFormChange()" class="rounded text-blue-600">
+                                        <input type="checkbox" id="chk-bold-kinhgui" onchange="onFormChange()" class="rounded text-blue-600">
                                         <span>In đậm tên cơ quan</span>
                                     </label>
                                 </div>
@@ -6207,7 +6207,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
 
             // 2. Dòng Kính gửi
             const kinhGuiHtml = `
-                <p style="margin: 10pt 0 10pt 0; text-indent: 36pt; font-size: ${fontSize}; line-height: 1.42; text-align: left;">
+                <p style="margin: 10pt 0 10pt 0; text-indent: 0; font-size: 14pt; line-height: 1.42; text-align: center;">
                     Kính gửi: ${wrapRed(kinhGui, '..................................................', boldKg, 'hdr_kinh_gui')}
                 </p>
             `;
@@ -6237,7 +6237,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const cv = document.getElementById('t1-chuc-vu')?.value.trim() || '';
 
                 bodyHtml += `
-                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't1_ho_ten')}</p>
+                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't1_ho_ten')}</p>
                     <p style="${lineStyle}">Sinh ngày: ${wrapRed(ns, '....................', false, 't1_ngay_sinh')}</p>
                     <p style="${lineStyle}">Đã được Trường Đại học Vinh đào tạo và cấp ${wrapRed(lb, 'Bằng Kỹ sư', true, 't1_loai_bang')}</p>
                     <p style="${lineStyle}">Ngành: ${wrapRed(ng, '....................................', false, 't1_nganh')}</p>
@@ -6266,7 +6266,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                         g = { vb, names: [] };
                         groups.push(g);
                     }
-                    g.names.push(`${String(p.danhXung || 'ông').toLowerCase()} ${wrapRed(p.hoTen, '....................', true)}`);
+                    g.names.push(`${String(p.danhXung || 'ông').toLowerCase()} ${wrapRed(p.hoTen, '....................', false)}`);
                 });
 
                 groups.forEach((g, gIdx) => {
@@ -6281,7 +6281,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const ht = document.getElementById('t3-ho-ten')?.value.trim() || '';
                 const ns = document.getElementById('t3-ngay-sinh')?.value.trim() || '';
                 bodyHtml += `
-                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't3_ho_ten')}</p>
+                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't3_ho_ten')}</p>
                     <p style="${lineStyle}">Sinh ngày: ${wrapRed(ns, '....................', false, 't3_ngay_sinh')}</p>
                     <p style="${lineStyle}">Đã được Trường Đại học Vinh đào tạo và cấp Bằng:</p>
                 `;
@@ -6312,7 +6312,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const cv = document.getElementById('t4-chuc-vu')?.value.trim() || '';
 
                 bodyHtml += `
-                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't4_ho_ten')}</p>
+                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't4_ho_ten')}</p>
                     <p style="${lineStyle}">Sinh ngày: ${wrapRed(ns, '....................', false, 't4_ngay_sinh')}</p>
                     <p style="${lineStyle}">Đã được Trường Đại học Vinh đào tạo và cấp ${wrapRed(lb, 'Bằng Thạc sĩ', true, 't4_loai_bang')}</p>
                     <p style="${lineStyle}">Chuyên ngành: ${wrapRed(cn, '....................................', false, 't4_chuyen_nganh')}</p>
@@ -6330,7 +6330,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const tenCc = document.getElementById('t5-ten-cc')?.value.trim() || 'Chứng chỉ Giáo dục Quốc phòng An ninh';
                 const validPeople = appState.t5List.filter(p => String(p.hoTen || '').trim() !== '');
                 const listToRender = validPeople.length > 0 ? validPeople : [{ danhXung: 'ông', hoTen: '....................' }];
-                const namesJoined = joinVietnameseNames(listToRender.map(p => `${String(p.danhXung || 'ông').toLowerCase()} ${wrapRed(p.hoTen, '....................', true)}`));
+                const namesJoined = joinVietnameseNames(listToRender.map(p => `${String(p.danhXung || 'ông').toLowerCase()} ${wrapRed(p.hoTen, '....................', false)}`));
                 bodyHtml += `<p style="${pStyle}">Nhà trường đã đào tạo và cấp ${wrapRed(tenCc, 'Chứng chỉ Giáo dục Quốc phòng An ninh', false, 't5_ten_cc')} cho ${namesJoined} với thông tin trùng khớp như được nêu trong ${docNounInBody} của Quý cơ quan.</p>`;
 
             } else if (tplId === 'T6') {
@@ -6357,7 +6357,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
 
                 bodyHtml += `<p style="${pStyle}">Ngày ${wrapRed(ngayNhan, '..../..../2026', false, 't6_ngay_nhan')}, Trường Đại học Vinh nhận được Giấy giới thiệu số ${wrapRed(soGgt, '....................', false, 't6_so_ggt')} ngày ${wrapRed(ngayGgt, '..../..../2026', false, 't6_ngay_ggt')} của ${wrapRed(cqGgt, '....................................', false, 't6_cq_ggt')} cử ${escHtml(cbDx)} ${wrapRed(cbTen, '....................', false, 't6_cb_ten')} đến ${escHtml(noiDung)} cho ${escHtml(dxLower)} ${wrapRed(ht, '....................', false, 't6_ht_intro')}, Trường Đại học Vinh xác nhận:</p>`;
                 bodyHtml += `
-                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't6_ho_ten')}</p>
+                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't6_ho_ten')}</p>
                     <p style="${lineStyle}">Đã được Trường Đại học Vinh đào tạo và cấp ${wrapRed(lb, 'Bằng Cử nhân', true, 't6_loai_bang')}</p>
                     <p style="${lineStyle}">Ngành: ${wrapRed(ng, '....................................', false, 't6_nganh')}</p>
                     <p style="${lineStyle}">Hình thức đào tạo: ${wrapRed(htdt, 'Chính quy', false, 't6_hinh_thuc')}</p>
@@ -6384,7 +6384,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                     const soQd = document.getElementById('t7-so-qd')?.value.trim() || '';
                     const ngayQd = document.getElementById('t7-ngay-qd')?.value.trim() || '';
                     const lyDo = document.getElementById('t7-ly-do')?.value.trim() || 'bỏ học quá thời gian quy định';
-                    bodyHtml += `<p style="${pStyle}">1. ${escHtml(dx)} ${wrapRed(ht, '....................', true, 't7_ho_ten')}, sinh ngày ${wrapRed(ns, '..../..../....', false, 't7_ngay_sinh')} nguyên là sinh viên khóa ${wrapRed(khoa, '....', false, 't7_khoa')} ngành ${wrapRed(nganhCu, '........................', false, 't7_nganh_cu')}, đã bị Nhà trường xóa tên theo Quyết định số ${wrapRed(soQd, '......', false, 't7_so_qd')} ngày ${wrapRed(ngayQd, '..../..../....', false, 't7_ngay_qd')} do ${escHtml(lyDo)}.</p>`;
+                    bodyHtml += `<p style="${pStyle}">1. ${escHtml(dx)} ${wrapRed(ht, '....................', false, 't7_ho_ten')}, sinh ngày ${wrapRed(ns, '..../..../....', false, 't7_ngay_sinh')} nguyên là sinh viên khóa ${wrapRed(khoa, '....', false, 't7_khoa')} ngành ${wrapRed(nganhCu, '........................', false, 't7_nganh_cu')}, đã bị Nhà trường xóa tên theo Quyết định số ${wrapRed(soQd, '......', false, 't7_so_qd')} ngày ${wrapRed(ngayQd, '..../..../....', false, 't7_ngay_qd')} do ${escHtml(lyDo)}.</p>`;
                 }
 
                 const loaiBs = document.getElementById('t7-loai-ban-sao')?.value.trim() || 'Cử nhân';
@@ -6411,7 +6411,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 const vaiTroLower = vaiTro.toLowerCase();
 
                 bodyHtml += `
-                    <p style="${lineStyle}">1. ${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't8_ho_ten')}</p>
+                    <p style="${lineStyle}">1. ${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't8_ho_ten')}</p>
                     <p style="${lineStyle}">Sinh ngày: ${wrapRed(ns, '....................', false, 't8_ngay_sinh')}</p>
                     <p style="${lineStyle}">Đã được Trường Đại học Vinh đào tạo và cấp ${wrapRed(lb, 'Bằng Thạc sĩ', true, 't8_loai_bang')}</p>
                     <p style="${lineStyle}">Chuyên ngành: ${wrapRed(cn, '....................................', false, 't8_chuyen_nganh')}</p>
@@ -6454,7 +6454,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
 
                 bodyHtml += `<p style="${pStyle}">Phúc đáp ${escHtml(loaiCvDen)} ${sDen}, ngày ${nDen} của ${wrapRed(caFull, '..............................', false, 't9_ca_open')} về việc phối hợp xác nhận quá trình học tập của công dân, Trường Đại học Vinh đã tiến hành kiểm tra và xác nhận nội dung như sau:</p>`;
                 bodyHtml += `
-                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', true, 't9_ho_ten')}</p>
+                    <p style="${lineStyle}">${escHtml(dx)}: ${wrapRed(ht, '....................................', false, 't9_ho_ten')}</p>
                     <p style="${lineStyle}">Sinh ngày: ${wrapRed(ns, '....................', false, 't9_ngay_sinh')}</p>
                     <p style="${lineStyle}">Số CCCD: ${wrapRed(cccd, '................', false, 't9_cccd')}; ngày cấp: ${wrapRed(cccdNgay, '..../..../....', false, 't9_cccd_ngay')}; nơi cấp: ${wrapRed(cccdNoi, 'Cục C06', false, 't9_cccd_noi')}</p>
                     <p style="${lineStyle}">Quê quán: ${wrapRed(queQuan, '....................................', false, 't9_que_quan')}</p>
