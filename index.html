@@ -46,8 +46,8 @@
             transform: translateY(-1px);
         }
         .home-nav-card--blue {
-            background: linear-gradient(155deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
-            border-color: #bfdbfe;
+            background: linear-gradient(155deg, #eff6ff 0%, #dbeafe 55%, #bfdbfe 100%);
+            border-color: #93c5fd;
         }
         .home-nav-card--blue:hover {
             background: linear-gradient(155deg, #ffffff 0%, #e0edff 50%, #cfe4ff 100%);
@@ -55,8 +55,8 @@
             box-shadow: 0 16px 32px rgba(37, 99, 235, 0.15), 0 4px 10px rgba(37, 99, 235, 0.08);
         }
         .home-nav-card--emerald {
-            background: linear-gradient(155deg, #ffffff 0%, #ecfdf5 55%, #d1fae5 100%);
-            border-color: #a7f3d0;
+            background: linear-gradient(155deg, #ecfdf5 0%, #d1fae5 55%, #a7f3d0 100%);
+            border-color: #6ee7b7;
         }
         .home-nav-card--emerald:hover {
             background: linear-gradient(155deg, #ffffff 0%, #d8fced 50%, #bef7dc 100%);
@@ -64,8 +64,8 @@
             box-shadow: 0 16px 32px rgba(5, 150, 105, 0.15), 0 4px 10px rgba(5, 150, 105, 0.08);
         }
         .home-nav-card--violet {
-            background: linear-gradient(155deg, #ffffff 0%, #f5f3ff 55%, #ede9fe 100%);
-            border-color: #ddd6fe;
+            background: linear-gradient(155deg, #f5f3ff 0%, #ede9fe 55%, #ddd6fe 100%);
+            border-color: #c4b5fd;
         }
         .home-nav-card--violet:hover {
             background: linear-gradient(155deg, #ffffff 0%, #ece6ff 50%, #e1d7fe 100%);
@@ -73,8 +73,8 @@
             box-shadow: 0 16px 32px rgba(109, 40, 217, 0.15), 0 4px 10px rgba(109, 40, 217, 0.08);
         }
         .home-nav-card--amber {
-            background: linear-gradient(155deg, #ffffff 0%, #fffbeb 55%, #fef3c7 100%);
-            border-color: #fde68a;
+            background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 55%, #fde68a 100%);
+            border-color: #fcd34d;
         }
         .home-nav-card--amber:hover {
             background: linear-gradient(155deg, #ffffff 0%, #fef4d0 50%, #fde9a9 100%);
@@ -1150,8 +1150,8 @@
                 PHÒNG CÔNG TÁC NGƯỜI HỌC
             </p>
 
-            <!-- 3 Thẻ Điều hướng Mở -->
-            <div class="mt-9 sm:mt-11 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 w-full max-w-[380px] sm:max-w-[600px]">
+            <!-- 4 Thẻ Điều hướng Mở -->
+            <div class="mt-9 sm:mt-11 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 w-full max-w-[420px] sm:max-w-[820px]">
                 <!-- Thẻ 1: Quản lý in văn bằng -->
                 <button type="button" id="home-card-compose" data-perm="compose" onclick="enterWorkspace('compose')" class="home-nav-card home-nav-card--blue w-full h-[176px] sm:h-[186px] p-4 flex flex-col items-center justify-center text-center cursor-pointer group">
                     <div class="w-[74px] h-[74px] rounded-2xl bg-gradient-to-br from-blue-500/15 to-blue-600/20 border border-blue-200/80 shadow-sm flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
@@ -1168,6 +1168,20 @@
                     </div>
                     <span class="mt-3.5 text-[14px] font-bold text-[#1e40af] leading-[1.35]">
                         Quản lý in văn<br>bằng
+                    </span>
+                </button>
+
+                <!-- Thẻ 2: Tra cứu chứng chỉ -->
+                <button type="button" id="home-card-lookup" onclick="enterWorkspace('lookup')" class="home-nav-card home-nav-card--emerald w-full h-[176px] sm:h-[186px] p-4 flex flex-col items-center justify-center text-center cursor-pointer group">
+                    <div class="w-[74px] h-[74px] rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/25 border border-emerald-300/80 shadow-sm flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                            <circle cx="21" cy="21" r="11" stroke="#059669" stroke-width="5" fill="#d1fae5"></circle>
+                            <path d="M29.5 29.5L40 40" stroke="#047857" stroke-width="5.5" stroke-linecap="round"></path>
+                            <path d="M16.5 21.5L20 25L26 18" stroke="#059669" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </div>
+                    <span class="mt-3.5 text-[14px] font-bold text-[#065f46] leading-[1.35]">
+                        Tra cứu<br>chứng chỉ
                     </span>
                 </button>
 
@@ -2628,7 +2642,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
              ========================================================== -->
         <section id="tab-templates" class="no-print hidden space-y-5">
             <!-- Khung tổng quan 7 Mẫu chuẩn Phòng CTNH -->
-            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+            <div class="bg-gradient-to-b from-blue-50/45 via-white to-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blue-200/70 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -3087,17 +3101,17 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                         <p class="text-xs text-slate-500 mt-0.5">Gõ họ tên, mã SV hoặc số hiệu để tra cứu nhanh từ Google Sheets; bấm <strong>Nạp vào QLVB</strong> để xuất công văn xác minh ngay.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="inline-flex bg-slate-100 p-1 rounded-2xl border border-slate-200/80 gap-1">
-                            <button type="button" id="lk-sub-gdqp" onclick="switchLookupSubTab('gdqp')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-blue-900 text-white shadow-sm">
+                        <div class="inline-flex flex-wrap bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 gap-1.5">
+                            <button type="button" id="lk-sub-gdqp" onclick="switchLookupSubTab('gdqp')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-gradient-to-r from-blue-800 to-blue-600 text-white shadow-sm">
                                 <i class="fa-solid fa-medal"></i><span>Chứng chỉ GDQP</span>
                             </button>
-                            <button type="button" id="lk-sub-lang" onclick="switchLookupSubTab('lang')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                            <button type="button" id="lk-sub-lang" onclick="switchLookupSubTab('lang')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/70">
                                 <i class="fa-solid fa-language"></i><span>Chứng chỉ ngoại ngữ</span>
                             </button>
-                            <button type="button" id="lk-sub-diploma" onclick="switchLookupSubTab('diploma')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                            <button type="button" id="lk-sub-diploma" onclick="switchLookupSubTab('diploma')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70">
                                 <i class="fa-solid fa-graduation-cap"></i><span>Văn bằng</span>
                             </button>
-                            <button type="button" id="lk-sub-stats" onclick="switchLookupSubTab('stats')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                            <button type="button" id="lk-sub-stats" onclick="switchLookupSubTab('stats')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200/70">
                                 <i class="fa-solid fa-chart-column"></i><span>Thống kê</span>
                             </button>
                         </div>
@@ -3127,34 +3141,34 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 </div>
 
                 <!-- Thanh thống kê nhanh phục vụ báo cáo nhận chứng chỉ -->
-                <div id="lk-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div id="lk-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="rounded-2xl bg-gradient-to-br from-blue-50 via-blue-50/90 to-sky-100 border border-blue-200 shadow-xs px-4 py-3 flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Tổng hồ sơ</div>
-                            <div id="lk-stat-total" class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">0</div>
+                            <div class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">Tổng hồ sơ</div>
+                            <div id="lk-stat-total" class="text-xl font-extrabold text-blue-950 leading-tight mt-0.5">0</div>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-layer-group"></i></span>
+                        <span class="w-9 h-9 rounded-xl bg-blue-600 text-white shadow-sm flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-layer-group"></i></span>
                     </div>
-                    <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="rounded-2xl bg-gradient-to-br from-emerald-50 via-emerald-50/90 to-teal-100 border border-emerald-200 shadow-xs px-4 py-3 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Đã nhận</div>
-                            <div id="lk-stat-received" class="text-lg font-extrabold text-emerald-800 leading-tight mt-0.5">0</div>
+                            <div id="lk-stat-received" class="text-xl font-extrabold text-emerald-900 leading-tight mt-0.5">0</div>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs shrink-0"><i class="fa-regular fa-circle-check"></i></span>
+                        <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white shadow-sm flex items-center justify-center text-sm shrink-0"><i class="fa-regular fa-circle-check"></i></span>
                     </div>
-                    <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="rounded-2xl bg-gradient-to-br from-amber-50 via-amber-50/90 to-orange-100 border border-amber-200 shadow-xs px-4 py-3 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wide">Chưa nhận</div>
-                            <div id="lk-stat-pending" class="text-lg font-extrabold text-amber-800 leading-tight mt-0.5">0</div>
+                            <div id="lk-stat-pending" class="text-xl font-extrabold text-amber-950 leading-tight mt-0.5">0</div>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0"><i class="fa-regular fa-clock"></i></span>
+                        <span class="w-9 h-9 rounded-xl bg-amber-500 text-white shadow-sm flex items-center justify-center text-sm shrink-0"><i class="fa-regular fa-clock"></i></span>
                     </div>
-                    <div class="rounded-2xl bg-blue-50/70 border border-blue-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="rounded-2xl bg-gradient-to-br from-indigo-50 via-violet-50/90 to-purple-100 border border-indigo-200 shadow-xs px-4 py-3 flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">Tỷ lệ đã nhận</div>
-                            <div id="lk-stat-pct" class="text-lg font-extrabold text-blue-900 leading-tight mt-0.5">0%</div>
+                            <div class="text-[11px] font-bold text-indigo-700 uppercase tracking-wide">Tỷ lệ đã nhận</div>
+                            <div id="lk-stat-pct" class="text-xl font-extrabold text-indigo-950 leading-tight mt-0.5">0%</div>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-chart-pie"></i></span>
+                        <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-chart-pie"></i></span>
                     </div>
                 </div>
 
@@ -12073,14 +12087,22 @@ ${cleanedWordPage2}
 
         function switchLookupSubTab(sub) {
             lookupState.subTab = sub;
+            const activeStyles = {
+                gdqp: 'bg-gradient-to-r from-blue-800 to-blue-600 text-white shadow-sm',
+                lang: 'bg-gradient-to-r from-emerald-700 to-teal-600 text-white shadow-sm',
+                diploma: 'bg-gradient-to-r from-amber-600 to-orange-500 text-white shadow-sm',
+                stats: 'bg-gradient-to-r from-indigo-700 to-violet-600 text-white shadow-sm'
+            };
+            const idleStyles = {
+                gdqp: 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200/70',
+                lang: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/70',
+                diploma: 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70',
+                stats: 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200/70'
+            };
             ['gdqp', 'lang', 'diploma', 'stats'].forEach(k => {
                 const btn = document.getElementById('lk-sub-' + k);
                 if (!btn) return;
-                if (k === sub) {
-                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-blue-900 text-white shadow-sm';
-                } else {
-                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white';
-                }
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ' + (k === sub ? activeStyles[k] : idleStyles[k]);
             });
             document.getElementById('lk-filter-1').value = '';
             document.getElementById('lk-filter-2').value = '';
