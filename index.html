@@ -1248,6 +1248,10 @@
                         <i class="fa-solid fa-graduation-cap text-blue-600"></i>
                         <span>QLVB</span>
                     </button>
+                    <button type="button" id="btn-tab-lookup" onclick="switchMainTab('lookup')" class="nav-tab-btn px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1.5" title="Tra cứu Chứng chỉ GDQP, Ngoại ngữ & Văn bằng từ Google Sheets">
+                        <i class="fa-solid fa-magnifying-glass text-cyan-600"></i>
+                        <span>Tra cứu</span>
+                    </button>
                     <button type="button" id="btn-tab-stats" onclick="switchMainTab('stats')" class="nav-tab-btn px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1.5" title="Sổ thống kê văn bằng">
                         <i class="fa-solid fa-table-list text-teal-600"></i>
                         <span>Sổ thống kê</span>
@@ -3072,6 +3076,268 @@ PHÓ TRƯỞNG PHÒNG</textarea>
         <!-- ==============================================================
              TAB 5: PHÂN QUYỀN TÀI KHOẢN GOOGLE & NHẬT KÝ TRUY CẬP (ADMIN)
              ============================================================== -->
+        <!-- ==========================================================
+             TAB TRA CỨU CHỨNG CHỈ GDQP, NGOẠI NGỮ & VĂN BẰNG (GOOGLE SHEETS)
+             ========================================================== -->
+        <section id="tab-lookup" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Tra cứu Chứng chỉ - Chứng nhận &amp; Văn bằng</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Gõ họ tên, mã SV hoặc số hiệu để tra cứu nhanh từ Google Sheets; bấm <strong>Nạp vào QLVB</strong> để xuất công văn xác minh ngay.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex bg-slate-100 p-1 rounded-2xl border border-slate-200/80 gap-1">
+                            <button type="button" id="lk-sub-gdqp" onclick="switchLookupSubTab('gdqp')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-blue-900 text-white shadow-sm">
+                                <i class="fa-solid fa-medal"></i><span>Chứng chỉ GDQP</span>
+                            </button>
+                            <button type="button" id="lk-sub-lang" onclick="switchLookupSubTab('lang')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                                <i class="fa-solid fa-language"></i><span>Chứng chỉ ngoại ngữ</span>
+                            </button>
+                            <button type="button" id="lk-sub-diploma" onclick="switchLookupSubTab('diploma')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                                <i class="fa-solid fa-graduation-cap"></i><span>Văn bằng</span>
+                            </button>
+                            <button type="button" id="lk-sub-stats" onclick="switchLookupSubTab('stats')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white">
+                                <i class="fa-solid fa-chart-column"></i><span>Thống kê</span>
+                            </button>
+                        </div>
+                        <button type="button" onclick="openLookupSourceModal()" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-link"></i><span>Nguồn Google Sheets / CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thanh tìm kiếm & bộ lọc động -->
+                <div id="lk-search-toolbar" class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative flex-1 min-w-[220px]">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="lk-search-q" oninput="renderLookupCards()" placeholder="Nhập họ tên, mã SV, số sổ/hiệu, lớp/ngành..." class="ui-input !pl-9 !pr-8">
+                        <button type="button" onclick="document.getElementById('lk-search-q').value=''; renderLookupCards();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" title="Xóa từ khóa">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <select id="lk-filter-1" onchange="renderLookupCards()" class="ui-input !w-auto min-w-[140px] text-xs font-semibold"></select>
+                    <select id="lk-filter-2" onchange="renderLookupCards()" class="ui-input !w-auto min-w-[140px] text-xs font-semibold"></select>
+                    <select id="lk-filter-status" onchange="renderLookupCards()" class="ui-input !w-auto min-w-[155px] text-xs font-semibold">
+                        <option value="">Tất cả trạng thái nhận</option>
+                        <option value="received">Đã nhận</option>
+                        <option value="pending">Chưa nhận</option>
+                    </select>
+                    <span id="lk-result-count" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">0 kết quả</span>
+                </div>
+
+                <!-- Thanh thống kê nhanh phục vụ báo cáo nhận chứng chỉ -->
+                <div id="lk-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Tổng hồ sơ</div>
+                            <div id="lk-stat-total" class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">0</div>
+                        </div>
+                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-layer-group"></i></span>
+                    </div>
+                    <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Đã nhận</div>
+                            <div id="lk-stat-received" class="text-lg font-extrabold text-emerald-800 leading-tight mt-0.5">0</div>
+                        </div>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs shrink-0"><i class="fa-regular fa-circle-check"></i></span>
+                    </div>
+                    <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wide">Chưa nhận</div>
+                            <div id="lk-stat-pending" class="text-lg font-extrabold text-amber-800 leading-tight mt-0.5">0</div>
+                        </div>
+                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs shrink-0"><i class="fa-regular fa-clock"></i></span>
+                    </div>
+                    <div class="rounded-2xl bg-blue-50/70 border border-blue-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">Tỷ lệ đã nhận</div>
+                            <div id="lk-stat-pct" class="text-lg font-extrabold text-blue-900 leading-tight mt-0.5">0%</div>
+                        </div>
+                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-chart-pie"></i></span>
+                    </div>
+                </div>
+
+                <!-- Thanh trạng thái nguồn dữ liệu -->
+                <div id="lk-source-bar" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
+                    <span id="lk-source-label" class="flex items-center gap-2 font-medium">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i>
+                        <span>Đang hiển thị dữ liệu mẫu thử. Bấm <strong>Nguồn Google Sheets / CSV</strong> để dán link trang tính thật của bạn.</span>
+                    </span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" id="btn-lk-sync-badge" onclick="openLookupSourceModal()" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 transition flex items-center gap-1" title="Cấu hình link Web App (/exec) để ghi 2 chiều trạng thái Đã nhận">
+                            <i class="fa-solid fa-arrows-rotate"></i><span>2 chiều: Chưa nối /exec</span>
+                        </button>
+                        <button type="button" id="btn-lk-refresh" onclick="refreshCurrentLookupSheet()" class="hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-blue-700 font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-rotate"></i><span>Tải lại từ Sheets</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lưới thẻ kết quả -->
+                <div id="lk-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+
+                <!-- Bảng điều khiển Thống kê số lượng nhận theo Ngày / Tuần / Tháng / Năm -->
+                <div id="lk-stats-panel" class="hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 gap-1">
+                                <button type="button" id="lk-period-day" onclick="setLookupStatsPeriod('day')" class="px-3 py-1 rounded-lg text-xs font-bold transition bg-blue-900 text-white">Ngày</button>
+                                <button type="button" id="lk-period-week" onclick="setLookupStatsPeriod('week')" class="px-3 py-1 rounded-lg text-xs font-bold transition text-slate-700 hover:bg-slate-100">Tuần</button>
+                                <button type="button" id="lk-period-month" onclick="setLookupStatsPeriod('month')" class="px-3 py-1 rounded-lg text-xs font-bold transition text-slate-700 hover:bg-slate-100">Tháng</button>
+                                <button type="button" id="lk-period-year" onclick="setLookupStatsPeriod('year')" class="px-3 py-1 rounded-lg text-xs font-bold transition text-slate-700 hover:bg-slate-100">Năm</button>
+                            </div>
+                            <select id="lk-report-scope" onchange="renderLookupStatsReport()" class="ui-input !w-auto min-w-[175px] text-xs font-semibold">
+                                <option value="all">Tất cả (GDQP + Ngoại ngữ)</option>
+                                <option value="gdqp">Chỉ Chứng chỉ GDQP</option>
+                                <option value="lang">Chỉ Chứng chỉ ngoại ngữ</option>
+                            </select>
+                            <select id="lk-report-range" onchange="onLookupStatsRangeChange()" class="ui-input !w-auto min-w-[145px] text-xs font-semibold">
+                                <option value="all">Tất cả thời gian</option>
+                                <option value="7d">7 ngày gần đây</option>
+                                <option value="30d">30 ngày gần đây</option>
+                                <option value="year">Năm nay</option>
+                                <option value="custom">Tùy chọn ngày...</option>
+                            </select>
+                            <div id="lk-report-custom-dates" class="hidden flex items-center gap-1.5">
+                                <input type="date" id="lk-report-from" onchange="renderLookupStatsReport()" class="ui-input !w-auto text-xs font-semibold">
+                                <span class="text-slate-400 text-xs font-bold">→</span>
+                                <input type="date" id="lk-report-to" onchange="renderLookupStatsReport()" class="ui-input !w-auto text-xs font-semibold">
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="refreshAllLookupSheetsForStats()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 text-blue-700 text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate"></i><span>Đồng bộ lại cả 2 tab</span>
+                            </button>
+                            <button type="button" onclick="exportLookupStatsCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv"></i><span>Xuất CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI tổng hợp nhận theo mốc thời gian -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
+                            <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Tổng đã nhận</div>
+                            <div id="lk-rp-total" class="text-2xl font-extrabold text-emerald-900 mt-1">0</div>
+                            <div id="lk-rp-total-note" class="text-[11px] text-emerald-700/80 mt-0.5">Có mốc ngày: 0</div>
+                        </div>
+                        <div class="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3.5">
+                            <div class="text-[11px] font-bold text-blue-700 uppercase tracking-wide">Nhận hôm nay</div>
+                            <div id="lk-rp-today" class="text-2xl font-extrabold text-blue-900 mt-1">0</div>
+                            <div id="lk-rp-today-label" class="text-[11px] text-blue-700/80 mt-0.5">—</div>
+                        </div>
+                        <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-3.5">
+                            <div class="text-[11px] font-bold text-indigo-700 uppercase tracking-wide">Nhận tuần này</div>
+                            <div id="lk-rp-week" class="text-2xl font-extrabold text-indigo-900 mt-1">0</div>
+                            <div id="lk-rp-week-label" class="text-[11px] text-indigo-700/80 mt-0.5">—</div>
+                        </div>
+                        <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5">
+                            <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wide">Tháng này / Năm nay</div>
+                            <div id="lk-rp-month-year" class="text-2xl font-extrabold text-amber-900 mt-1">0 / 0</div>
+                            <div id="lk-rp-month-year-label" class="text-[11px] text-amber-700/80 mt-0.5">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Biểu đồ trực quan theo kỳ -->
+                    <div class="rounded-2xl border border-slate-200/90 bg-white p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 id="lk-rp-chart-title" class="text-sm font-extrabold text-slate-900">Biểu đồ số lượng nhận</h3>
+                            <div class="flex items-center gap-3 text-[11px] font-bold text-slate-600">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>GDQP</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Ngoại ngữ</span>
+                            </div>
+                        </div>
+                        <div id="lk-rp-chart" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Bảng chi tiết theo Ngày / Tuần / Tháng / Năm -->
+                    <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
+                                    <tr>
+                                        <th class="px-4 py-2.5">Kỳ thống kê</th>
+                                        <th class="px-4 py-2.5 text-right">Chứng chỉ GDQP</th>
+                                        <th class="px-4 py-2.5 text-right">Chứng chỉ ngoại ngữ</th>
+                                        <th class="px-4 py-2.5 text-right">Tổng nhận</th>
+                                        <th class="px-4 py-2.5 text-right">Tỷ trọng</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lk-rp-table-body" class="divide-y divide-slate-100"></tbody>
+                                <tfoot id="lk-rp-table-foot" class="bg-slate-50 border-t border-slate-200 font-extrabold text-slate-900"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODAL CẤU HÌNH NGUỒN DỮ LIỆU TRA CỨU (GOOGLE SHEETS / CSV) -->
+        <div id="lookup-source-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate text-emerald-600"></i>
+                        <span id="lk-modal-title">Đồng bộ 2 chiều Google Sheets</span>
+                    </h3>
+                    <button type="button" onclick="closeLookupSourceModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span>Cấu hình ghi 2 chiều (Tích Đã nhận ghi thẳng về Sheets)</span>
+                        </div>
+                        <span id="lk-exec-status-pill" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800">Chưa cấu hình</span>
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-700 block mb-1">Link Web App Apps Script (/exec) ghi 2 chiều:</label>
+                        <input type="text" id="lk-inp-exec-url" placeholder="https://script.google.com/macros/s/.../exec" class="ui-input font-mono text-[11px]">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="saveLookupExecUrl()" class="flex-1 min-w-[140px] py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i><span>Lưu link 2 chiều</span>
+                        </button>
+                        <button type="button" onclick="testLookupExecConnection()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plug-circle-check"></i><span>Kiểm tra</span>
+                        </button>
+                        <button type="button" onclick="copyLookupGasCode()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold border border-slate-200 transition flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i><span>Copy mã Apps Script</span>
+                        </button>
+                    </div>
+                    <details class="rounded-xl border border-slate-200 bg-slate-50">
+                        <summary class="px-3 py-2 cursor-pointer font-bold text-slate-700 select-none">Xem mã Apps Script (dành riêng cho Tra cứu 2 chiều)</summary>
+                        <pre id="lk-gas-code-preview" class="p-3 pt-0 text-[10.5px] font-mono text-slate-700 overflow-x-auto max-h-52 whitespace-pre"></pre>
+                    </details>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL CHI TIẾT 1 CHỨNG CHỈ / VĂN BẰNG -->
+        <div id="lookup-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 id="lk-detail-title" class="text-base font-extrabold text-emerald-700">Chi tiết hồ sơ</h3>
+                    <button type="button" onclick="closeLookupDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="lk-detail-body" class="space-y-2 text-xs"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" id="lk-detail-btn-toggle-status" class="hidden px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition"></button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeLookupDetailModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>
+                        <button type="button" id="lk-detail-btn-apply" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-arrow-up"></i><span>Nạp vào mẫu xác minh</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <section id="tab-rbac" class="hidden space-y-5">
             <div id="rbac-admin-panel" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-indigo-200/80 space-y-5">
                 <!-- Tiêu đề & Thanh công cụ -->
@@ -4319,6 +4585,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
             if (!authState.currentUser) return false;
             if (isCurrentUserAdmin()) return true;
             if (perm === 'rbac') return false;
+            if (perm === 'lookup') return !!(authState.currentUser.perms && (authState.currentUser.perms.compose || authState.currentUser.perms.stats || authState.currentUser.perms.lookup));
             return !!(authState.currentUser.perms && authState.currentUser.perms[perm]);
         }
 
@@ -4953,7 +5220,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 showLoginGate();
                 return;
             }
-            const validTabs = ['compose', 'stats', 'templates', 'signers', 'rbac'];
+            const validTabs = ['compose', 'lookup', 'stats', 'templates', 'signers', 'rbac'];
             if (!validTabs.includes(tab)) tab = 'compose';
             if (!hasPermission(tab)) {
                 showToast('Tài khoản của bạn chưa được cấp quyền truy cập mục này!', 'warn');
@@ -4979,7 +5246,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
             const isAuthGroup = (tab === 'signers');
             const activeSection = isAuthGroup ? 'auth' : tab;
 
-            ['compose', 'auth', 'stats', 'templates', 'rbac'].forEach(s => {
+            ['compose', 'lookup', 'auth', 'stats', 'templates', 'rbac'].forEach(s => {
                 const sec = document.getElementById('tab-' + s);
                 if (!sec) return;
                 if (s === activeSection) {
@@ -4997,7 +5264,7 @@ PHÓ TRƯỞNG PHÒNG</textarea>
                 btn.classList.toggle('active', t === tab);
             });
 
-            if (tab === 'compose') {
+            if (tab === 'lookup') { renderLookupView(); } else if (tab === 'compose') {
                 setTimeout(autoFitA4Zoom, 60);
             } else if (isAuthGroup) {
                 const subTab = tab === 'uq-stats' ? 'stats' : (tab === 'signers' ? 'signers' : 'compose');
@@ -11480,6 +11747,1369 @@ ${cleanedWordPage2}
         });
 
         // Đảm bảo mọi hàm gọi từ thuộc tính HTML inline luôn truy cập được trên phạm vi toàn cục
+
+        // ==============================================================
+        // TRA CỨU CHỨNG CHỈ GDQP, NGOẠI NGỮ & VĂN BẰNG (GOOGLE SHEETS / CSV)
+        // ==============================================================
+        const LS_LOOKUP_DATA = 'dhv_lookup_data_v1';
+        const LS_LOOKUP_EXEC_URL = 'dhv_lookup_exec_url_v1';
+        const DEFAULT_LOOKUP_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1Y5ybCXODgKl5JYFM2lt0BtViHBUYvBF_NrqF3ycJxFg/edit';
+        const LOOKUP_SHEET_TABS = {
+            gdqp: 'giáo dục quốc phòng',
+            lang: 'chứng nhận tiếng anh',
+            diploma: ''
+        };
+
+        const LOOKUP_GAS_SOURCE_CODE = [
+            '// MÃ GOOGLE APPS SCRIPT - ĐỒNG BỘ 2 CHIỀU MỤC TRA CỨU (ĐẠI HỌC VINH)',
+            '// Dán vào: Tiện ích mở rộng -> Apps Script của file "Bản sao của TRA CỨU CHỨNG CHỈ"',
+            '// Triển khai -> Ứng dụng web -> Người có quyền truy cập: Bất kỳ ai',
+            '',
+            'function normTxt_(s) {',
+            '  return String(s || "")',
+            '    .toLowerCase()',
+            '    .normalize("NFD")',
+            '    .replace(/[\\u0300-\\u036f]/g, "")',
+            '    .replace(/đ/g, "d")',
+            '    .replace(/\\s+/g, " ")',
+            '    .trim();',
+            '}',
+            '',
+            'function buildOutput_(obj, callback) {',
+            '  var json = JSON.stringify(obj);',
+            '  if (callback) {',
+            '    return ContentService.createTextOutput(callback + "(" + json + ");")',
+            '      .setMimeType(ContentService.MimeType.JAVASCRIPT);',
+            '  }',
+            '  return ContentService.createTextOutput(json)',
+            '    .setMimeType(ContentService.MimeType.JSON);',
+            '}',
+            '',
+            'function findHeaderCol_(headers, keywords) {',
+            '  for (var i = 0; i < headers.length; i++) {',
+            '    var h = normTxt_(headers[i]);',
+            '    for (var j = 0; j < keywords.length; j++) {',
+            '      if (h.indexOf(keywords[j]) !== -1) return i + 1; // 1-based',
+            '    }',
+            '  }',
+            '  return -1;',
+            '}',
+            '',
+            'function handleLookupAction_(params) {',
+            '  var action = String(params.action || "ping").trim();',
+            '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+            '  if (action === "ping") {',
+            '    return {',
+            '      ok: true,',
+            '      title: ss.getName(),',
+            '      sheets: ss.getSheets().map(function(sh) { return sh.getName(); })',
+            '    };',
+            '  }',
+            '  if (action !== "setLookupStatus") {',
+            '    return { ok: false, error: "Action không hợp lệ: " + action };',
+            '  }',
+            '',
+            '  var lock = LockService.getScriptLock();',
+            '  lock.waitLock(10000);',
+            '  try {',
+            '    var sheetName = String(params.sheetName || "").trim();',
+            '    var sheet = ss.getSheetByName(sheetName);',
+            '    if (!sheet) {',
+            '      var targetNorm = normTxt_(sheetName);',
+            '      var all = ss.getSheets();',
+            '      for (var s = 0; s < all.length; s++) {',
+            '        if (normTxt_(all[s].getName()) === targetNorm) {',
+            '          sheet = all[s];',
+            '          break;',
+            '        }',
+            '      }',
+            '    }',
+            '    if (!sheet) return { ok: false, error: "Không tìm thấy tab: " + sheetName };',
+            '',
+            '    var lastCol = Math.max(sheet.getLastColumn(), 1);',
+            '    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];',
+            '    var statusCol = findHeaderCol_(headers, ["trang thai nhan", "trang thai", "da nhan", "nhan cc", "tinh trang"]);',
+            '    if (statusCol < 1) {',
+            '      statusCol = lastCol + 1;',
+            '      sheet.getRange(1, statusCol).setValue("Trạng thái nhận");',
+            '    }',
+            '',
+            '    var nameCol = findHeaderCol_(headers, ["ho va ten", "ho ten", "ten sv"]);',
+            '    var serialCol = findHeaderCol_(headers, ["so hieu", "so vao so cap chung chi", "so vao so"]);',
+            '    var rowNum = parseInt(params.rowNumber, 10) || 0;',
+            '    var expectedName = normTxt_(params.expectedName || "");',
+            '    var expectedSerial = normTxt_(params.expectedSerial || "");',
+            '    var statusText = String(params.statusText || "").trim();',
+            '    var lastRow = sheet.getLastRow();',
+            '',
+            '    var rowMatched = false;',
+            '    if (rowNum >= 2 && rowNum <= lastRow) {',
+            '      if (!expectedName || nameCol < 1) {',
+            '        rowMatched = true;',
+            '      } else {',
+            '        var curName = normTxt_(sheet.getRange(rowNum, nameCol).getDisplayValue());',
+            '        if (curName === expectedName) rowMatched = true;',
+            '      }',
+            '    }',
+            '',
+            '    // Nếu dòng bị chèn/sắp xếp lại, tự dò đúng dòng theo Họ tên + Số hiệu/Số vào sổ',
+            '    if (!rowMatched && expectedName && nameCol >= 1 && lastRow >= 2) {',
+            '      var names = sheet.getRange(2, nameCol, lastRow - 1, 1).getDisplayValues();',
+            '      var serials = serialCol >= 1 ? sheet.getRange(2, serialCol, lastRow - 1, 1).getDisplayValues() : null;',
+            '      var fallbackRow = 0;',
+            '      for (var r = 0; r < names.length; r++) {',
+            '        if (normTxt_(names[r][0]) === expectedName) {',
+            '          if (!expectedSerial || !serials) {',
+            '            rowNum = r + 2;',
+            '            rowMatched = true;',
+            '            break;',
+            '          }',
+            '          var curSer = normTxt_(serials[r][0]);',
+            '          if (curSer === expectedSerial) {',
+            '            rowNum = r + 2;',
+            '            rowMatched = true;',
+            '            break;',
+            '          }',
+            '          if (!fallbackRow) fallbackRow = r + 2;',
+            '        }',
+            '      }',
+            '      if (!rowMatched && fallbackRow) {',
+            '        rowNum = fallbackRow;',
+            '        rowMatched = true;',
+            '      }',
+            '    }',
+            '',
+            '    if (!rowMatched || rowNum < 2 || rowNum > lastRow) {',
+            '      return { ok: false, error: "Không xác định được dòng cần cập nhật cho " + (params.expectedName || "") };',
+            '    }',
+            '',
+            '    sheet.getRange(rowNum, statusCol).setValue(statusText);',
+            '    return {',
+            '      ok: true,',
+            '      sheetName: sheet.getName(),',
+            '      rowNumber: rowNum,',
+            '      statusCol: statusCol,',
+            '      statusText: statusText',
+            '    };',
+            '  } finally {',
+            '    lock.releaseLock();',
+            '  }',
+            '}',
+            '',
+            'function doGet(e) {',
+            '  var p = (e && e.parameter) ? e.parameter : {};',
+            '  try {',
+            '    return buildOutput_(handleLookupAction_(p), p.callback);',
+            '  } catch (err) {',
+            '    return buildOutput_({ ok: false, error: String(err) }, p.callback);',
+            '  }',
+            '}',
+            '',
+            'function doPost(e) {',
+            '  var body = {};',
+            '  try {',
+            '    body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");',
+            '    return buildOutput_(handleLookupAction_(body), "");',
+            '  } catch (err) {',
+            '    return buildOutput_({ ok: false, error: String(err) }, "");',
+            '  }',
+            '}'
+        ].join('\n');
+
+        const SAMPLE_LOOKUP_DATA = {
+            gdqp: [
+                { hoTen: 'TRẦN TUẤN ANH', maSv: '', ngaySinh: '26/03/2005', khoa: '', lopNganh: 'Công nghệ thông tin', xepLoai: 'Khá', soHieu: 'GDQP/2025-5768/QĐ06-645', soVaoSo: 'GDQP/2025-5768/QĐ06-645', trangThai: 'Đã nhận (00:03:26 15/12/2026)', thoiGianNhan: '00:03:26 15/12/2026', rowNumber: 2, isSample: true },
+                { hoTen: 'TRẦN TUẤN ANH', maSv: '', ngaySinh: '26/06/2004', khoa: '', lopNganh: 'Kỹ thuật điện tử - viễn thông', xepLoai: 'Giỏi', soHieu: 'GDQP/2025-8814/QĐ06-3691', soVaoSo: 'GDQP/2025-8814/QĐ06-3691', trangThai: 'Đã nhận (21:34:21 14/12/2026)', thoiGianNhan: '21:34:21 14/12/2026', rowNumber: 3, isSample: true },
+                { hoTen: 'TRẦN TUẤN ANH', maSv: '', ngaySinh: '06/12/2004', khoa: '', lopNganh: 'Luật', xepLoai: 'Khá', soHieu: 'GDQP/2025-9223/QĐ06-4100', soVaoSo: 'GDQP/2025-9223/QĐ06-4100', trangThai: 'Chưa nhận', thoiGianNhan: '', rowNumber: 4, isSample: true },
+                { hoTen: 'Trần Tuấn Anh', maSv: '215752020710036', ngaySinh: '02/06/2003', khoa: 'Khóa 62', lopNganh: 'Kỹ thuật điện tử - viễn thông', xepLoai: 'Khá', soHieu: 'GDQP/2025-2680/QĐ04-2244', soVaoSo: 'GDQP/2025-2680/QĐ04-2244', trangThai: 'Chưa nhận', thoiGianNhan: '', rowNumber: 5, isSample: true },
+                { hoTen: 'TRẦN TUẤN ANH', maSv: '205748020110210', ngaySinh: '02/06/2002', khoa: 'Khóa 61', lopNganh: 'Công nghệ thông tin', xepLoai: 'Trung Bình', soHieu: 'GDQP/2024-0314/QĐ03-184', soVaoSo: 'GDQP/2024-0314/QĐ03-184', trangThai: 'Chưa nhận', thoiGianNhan: '', rowNumber: 6, isSample: true }
+            ],
+            lang: [
+                { hoTen: 'TRẦN TUẤN ANH', ngaySinh: '10/10/1996', bac: '4/B2', loai: 'VTEP', ngayThi: '26 tháng 05 năm 2026', soVaoSo: 'CCTA/2026-325/QĐ1717-64', trangThai: 'Chưa nhận', thoiGianNhan: '', rowNumber: 2, isSample: true }
+            ],
+            diploma: [
+                { hoTen: 'Nguyễn Hữu Tuấn Anh', ngaySinh: '14/06/1993', loaiBang: 'Bằng Kỹ sư', nganh: 'Quản lý tài nguyên và môi trường', namTn: '2015', xepLoai: 'Khá', soHieu: '251276', soVaoSo: 'Tn/10/2015/542', ngayCap: '19/11/2015', nguoiKy: 'GS.TS. Đinh Xuân Khoa', rowNumber: 2, isSample: true }
+            ]
+        };
+
+        const lookupState = {
+            subTab: 'gdqp',
+            autoFetched: { gdqp: false, lang: false, diploma: false },
+            execUrl: '',
+            sources: {
+                gdqp: { url: DEFAULT_LOOKUP_SHEET_URL, tab: LOOKUP_SHEET_TABS.gdqp, updatedAt: '' },
+                lang: { url: DEFAULT_LOOKUP_SHEET_URL, tab: LOOKUP_SHEET_TABS.lang, updatedAt: '' },
+                diploma: { url: '', tab: '', updatedAt: '' }
+            },
+            data: {
+                gdqp: SAMPLE_LOOKUP_DATA.gdqp.slice(),
+                lang: SAMPLE_LOOKUP_DATA.lang.slice(),
+                diploma: SAMPLE_LOOKUP_DATA.diploma.slice()
+            },
+            statsPeriod: 'day',
+            lastStatsRows: [],
+            lastDetailRecord: null
+        };
+
+        function loadLookupFromStorage() {
+            try {
+                const execUrl = localStorage.getItem(LS_LOOKUP_EXEC_URL);
+                if (execUrl) lookupState.execUrl = execUrl.trim();
+            } catch (e) {}
+            try {
+                const raw = localStorage.getItem(LS_LOOKUP_DATA);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.sources) {
+                    ['gdqp', 'lang', 'diploma'].forEach(k => {
+                        const saved = parsed.sources[k];
+                        if (saved && saved.url) {
+                            lookupState.sources[k] = saved;
+                        }
+                    });
+                }
+                if (parsed && parsed.data) {
+                    ['gdqp', 'lang', 'diploma'].forEach(k => {
+                        if (Array.isArray(parsed.data[k]) && parsed.data[k].length > 0) {
+                            lookupState.data[k] = parsed.data[k];
+                        }
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function saveLookupToStorage() {
+            try {
+                localStorage.setItem(LS_LOOKUP_DATA, JSON.stringify({
+                    sources: lookupState.sources,
+                    data: lookupState.data
+                }));
+            } catch (e) {}
+        }
+
+        function normVnText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function formatReceiveTimestamp(d = new Date()) {
+            const p = (n) => String(n).padStart(2, '0');
+            return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        function extractTimeFromStatus(statusText) {
+            const m = String(statusText || '').match(/\(([^)]+)\)/);
+            return m ? m[1].trim() : '';
+        }
+
+        function splitSerialTailHtml(val) {
+            const str = String(val || '').trim();
+            if (!str) return '<span class="text-slate-400">Chưa có</span>';
+            const m = str.match(/^(.*[-–/])([0-9A-Za-z]+)$/);
+            if (m) {
+                return `<span class="text-slate-800">${escHtml(m[1])}</span><span class="text-rose-600 font-bold">${escHtml(m[2])}</span>`;
+            }
+            return `<span class="text-slate-800">${escHtml(str)}</span>`;
+        }
+
+        function isReceivedStatus(txt) {
+            const n = normVnText(txt);
+            return n.includes('da nhan') || n === 'true' || n === '1' || n === 'x' || n.includes('hoan thanh');
+        }
+
+        function updateLookupSyncBadgeUI() {
+            const connected = !!(lookupState.execUrl && lookupState.execUrl.includes('/exec'));
+            const btn = document.getElementById('btn-lk-sync-badge');
+            if (btn) {
+                if (connected) {
+                    btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-100 transition flex items-center gap-1';
+                    btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i><span>2 chiều: ĐÃ BẬT</span>';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 transition flex items-center gap-1';
+                    btn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i><span>2 chiều: Chưa nối /exec</span>';
+                }
+            }
+            const pill = document.getElementById('lk-exec-status-pill');
+            if (pill) {
+                if (connected) {
+                    pill.className = 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800';
+                    pill.textContent = 'Đã kết nối';
+                } else {
+                    pill.className = 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800';
+                    pill.textContent = 'Chưa cấu hình';
+                }
+            }
+        }
+
+        function updateLookupStatsBar(sub, filtered) {
+            const bar = document.getElementById('lk-stats-bar');
+            if (!bar) return;
+            if (sub === 'diploma') {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            const total = filtered.length;
+            let received = 0;
+            for (let i = 0; i < total; i++) {
+                if (isReceivedStatus(filtered[i].trangThai)) received++;
+            }
+            const pending = total - received;
+            const pct = total > 0 ? ((received / total) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
+            const elT = document.getElementById('lk-stat-total');
+            const elR = document.getElementById('lk-stat-received');
+            const elP = document.getElementById('lk-stat-pending');
+            const elPct = document.getElementById('lk-stat-pct');
+            if (elT) elT.textContent = total.toLocaleString('vi-VN');
+            if (elR) elR.textContent = received.toLocaleString('vi-VN');
+            if (elP) elP.textContent = pending.toLocaleString('vi-VN');
+            if (elPct) elPct.textContent = pct;
+        }
+
+        function switchLookupSubTab(sub) {
+            lookupState.subTab = sub;
+            ['gdqp', 'lang', 'diploma', 'stats'].forEach(k => {
+                const btn = document.getElementById('lk-sub-' + k);
+                if (!btn) return;
+                if (k === sub) {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-blue-900 text-white shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white';
+                }
+            });
+            document.getElementById('lk-filter-1').value = '';
+            document.getElementById('lk-filter-2').value = '';
+            document.getElementById('lk-filter-status').value = '';
+            renderLookupView();
+        }
+
+        function populateLookupFilters() {
+            const sub = lookupState.subTab;
+            const list = lookupState.data[sub] || [];
+            const f1 = document.getElementById('lk-filter-1');
+            const f2 = document.getElementById('lk-filter-2');
+            const fSt = document.getElementById('lk-filter-status');
+            if (!f1 || !f2 || !fSt) return;
+
+            const fillSel = (el, label, values) => {
+                const cur = el.value;
+                const uniq = [...new Set(values.map(v => String(v || '').trim()).filter(Boolean))];
+                el.innerHTML = `<option value="">${escHtml(label)} (${uniq.length})</option>` +
+                    uniq.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+                if (uniq.includes(cur)) el.value = cur;
+            };
+
+            if (sub === 'gdqp') {
+                fillSel(f1, 'Tất cả xếp loại', list.map(r => r.xepLoai));
+                fillSel(f2, 'Tất cả khóa', list.map(r => r.khoa));
+                fSt.classList.remove('hidden');
+            } else if (sub === 'lang') {
+                fillSel(f1, 'Tất cả bậc', list.map(r => r.bac));
+                fillSel(f2, 'Tất cả loại', list.map(r => r.loai));
+                fSt.classList.remove('hidden');
+            } else {
+                fillSel(f1, 'Tất cả năm TN', list.map(r => r.namTn));
+                fillSel(f2, 'Tất cả ngành', list.map(r => r.nganh));
+                fSt.classList.add('hidden');
+            }
+        }
+
+        function renderLookupView() {
+            const sub = lookupState.subTab;
+            const searchBar = document.getElementById('lk-search-toolbar');
+            const statsBar = document.getElementById('lk-stats-bar');
+            const cardsGrid = document.getElementById('lk-cards-grid');
+            const statsPanel = document.getElementById('lk-stats-panel');
+            updateLookupSyncBadgeUI();
+
+            if (sub === 'stats') {
+                if (searchBar) searchBar.classList.add('hidden');
+                if (statsBar) statsBar.classList.add('hidden');
+                if (cardsGrid) cardsGrid.classList.add('hidden');
+                if (statsPanel) statsPanel.classList.remove('hidden');
+                const gdqpCount = (lookupState.data.gdqp || []).length;
+                const langCount = (lookupState.data.lang || []).length;
+                const lbl = document.getElementById('lk-source-label');
+                if (lbl) {
+                    lbl.innerHTML = `<i class="fa-solid fa-chart-column text-blue-700"></i><span>Đang thống kê từ <strong>${gdqpCount.toLocaleString('vi-VN')}</strong> hồ sơ GDQP &amp; <strong>${langCount.toLocaleString('vi-VN')}</strong> hồ sơ Ngoại ngữ.</span>`;
+                }
+                const btnRef = document.getElementById('btn-lk-refresh');
+                if (btnRef) btnRef.classList.add('hidden');
+                renderLookupStatsReport();
+                return;
+            }
+
+            if (searchBar) searchBar.classList.remove('hidden');
+            if (cardsGrid) cardsGrid.classList.remove('hidden');
+            if (statsPanel) statsPanel.classList.add('hidden');
+
+            const src = lookupState.sources[sub] || {};
+            const list = lookupState.data[sub] || [];
+            if (src.url && !lookupState.autoFetched[sub] && (list.length === 0 || list.every(r => r.isSample))) {
+                lookupState.autoFetched[sub] = true;
+                fetchLookupFromGoogleSheet(true);
+            }
+            populateLookupFilters();
+            const isSampleOnly = list.length > 0 && list.every(r => r.isSample);
+            const lbl = document.getElementById('lk-source-label');
+            const btnRef = document.getElementById('btn-lk-refresh');
+            if (lbl) {
+                if (src.url) {
+                    lbl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i><span>Đã nối Google Sheets${src.tab ? ' (tab <strong>' + escHtml(src.tab) + '</strong>)' : ''} • <strong>${list.length.toLocaleString('vi-VN')}</strong> dòng${src.updatedAt ? ' • Tải lúc ' + escHtml(src.updatedAt) : ''}.</span>`;
+                } else if (isSampleOnly) {
+                    lbl.innerHTML = `<i class="fa-solid fa-circle-info text-blue-600"></i><span>Đang hiển thị <strong>dữ liệu mẫu thử</strong>. Bấm <strong>Nguồn Google Sheets / CSV</strong> để dán link trang tính thật của bạn.</span>`;
+                } else {
+                    lbl.innerHTML = `<i class="fa-solid fa-table text-emerald-600"></i><span>Đang tra cứu dữ liệu đã nạp cục bộ (<strong>${list.length.toLocaleString('vi-VN')}</strong> dòng${src.updatedAt ? ' • ' + escHtml(src.updatedAt) : ''}).</span>`;
+                }
+            }
+            if (btnRef) btnRef.classList.toggle('hidden', !src.url);
+            renderLookupCards();
+        }
+
+        function renderLookupCards() {
+            const sub = lookupState.subTab;
+            const q = normVnText(document.getElementById('lk-search-q')?.value || '');
+            const v1 = document.getElementById('lk-filter-1')?.value || '';
+            const v2 = document.getElementById('lk-filter-2')?.value || '';
+            const vSt = document.getElementById('lk-filter-status')?.value || '';
+
+            const filtered = (lookupState.data[sub] || []).filter(r => {
+                if (q) {
+                    const hay = normVnText([r.hoTen, r.maSv, r.ngaySinh, r.lopNganh, r.nganh, r.soHieu, r.soVaoSo, r.khoa, r.loai, r.bac].join(' '));
+                    if (!hay.includes(q)) return false;
+                }
+                if (sub === 'gdqp') {
+                    if (v1 && r.xepLoai !== v1) return false;
+                    if (v2 && r.khoa !== v2) return false;
+                    if (vSt === 'received' && !isReceivedStatus(r.trangThai)) return false;
+                    if (vSt === 'pending' && isReceivedStatus(r.trangThai)) return false;
+                } else if (sub === 'lang') {
+                    if (v1 && r.bac !== v1) return false;
+                    if (v2 && r.loai !== v2) return false;
+                    if (vSt === 'received' && !isReceivedStatus(r.trangThai)) return false;
+                    if (vSt === 'pending' && isReceivedStatus(r.trangThai)) return false;
+                } else {
+                    if (v1 && r.namTn !== v1) return false;
+                    if (v2 && r.nganh !== v2) return false;
+                }
+                return true;
+            });
+
+            const hasQuery = Boolean(q || v1 || v2 || vSt);
+            updateLookupStatsBar(sub, filtered);
+
+            const countEl = document.getElementById('lk-result-count');
+            const grid = document.getElementById('lk-cards-grid');
+            if (!grid) return;
+
+            if (!hasQuery) {
+                if (countEl) countEl.textContent = 'Nhập tên để tìm';
+                const totalAll = (lookupState.data[sub] || []).length;
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 px-4 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                        <div class="text-sm font-bold text-slate-700">Nhập họ tên, mã sinh viên hoặc số hiệu để tra cứu</div>
+                        <div class="text-xs text-slate-500 mt-1">Đang sẵn sàng tìm trên <strong>${totalAll.toLocaleString('vi-VN')}</strong> hồ sơ. Kết quả chỉ hiển thị khi bạn nhập từ khóa hoặc chọn bộ lọc.</div>
+                    </div>`;
+                return;
+            }
+
+            if (countEl) countEl.textContent = `${filtered.length.toLocaleString('vi-VN')} kết quả`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-400 font-medium">Không tìm thấy hồ sơ nào khớp với từ khóa đang tìm.</div>`;
+                return;
+            }
+
+            const renderLimit = 120;
+            const shown = filtered.slice(0, renderLimit);
+            grid.innerHTML = shown.map(r => {
+                const realIdx = (lookupState.data[sub] || []).indexOf(r);
+                const received = isReceivedStatus(r.trangThai);
+                const syncIcon = r._syncState === 'syncing'
+                    ? ' <i class="fa-solid fa-spinner fa-spin text-blue-600" title="Đang ghi về Google Sheets..."></i>'
+                    : (r._syncState === 'synced'
+                        ? ' <i class="fa-solid fa-cloud-arrow-up text-emerald-600" title="Đã ghi đồng bộ lên Google Sheets"></i>'
+                        : (r._syncState === 'error'
+                            ? ' <i class="fa-solid fa-triangle-exclamation text-rose-600" title="Chưa ghi được lên Sheets"></i>'
+                            : ''));
+                const btnCls = received
+                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border-emerald-300'
+                    : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-300 hover:border-blue-300';
+                const btnTxt = received
+                    ? '<i class="fa-regular fa-circle-check"></i> Đã nhận'
+                    : '<i class="fa-regular fa-circle"></i> Chưa nhận';
+                const timeTxt = r.thoiGianNhan || extractTimeFromStatus(r.trangThai);
+                const rightStatus = received
+                    ? `Đã nhận${timeTxt ? ' (' + escHtml(timeTxt) + ')' : ''}`
+                    : 'Trạng thái: Chưa nhận';
+
+                if (sub === 'gdqp') {
+                    return `
+                    <div class="rounded-2xl border ${received ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-100 bg-rose-50/35'} hover:bg-white hover:shadow-md hover:border-blue-200 transition p-4 flex flex-col justify-between gap-2.5">
+                        <div class="space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="text-sm font-extrabold text-emerald-700 leading-snug">${escHtml(r.hoTen || '(Chưa có tên)')}</div>
+                                <span class="text-xs font-extrabold text-slate-800 shrink-0">${escHtml(r.xepLoai || '')}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 font-mono">
+                                ${r.maSv ? escHtml(r.maSv) + ' • ' : '• '}<span class="text-rose-600 font-bold">${escHtml(r.ngaySinh || '')}</span>
+                            </div>
+                            ${r.khoa ? `<div class="text-xs font-bold text-blue-900">${escHtml(r.khoa)}</div>` : ''}
+                            <div class="text-xs text-slate-600">Lớp/Ngành: <span class="font-semibold text-slate-800">${escHtml(r.lopNganh || '—')}</span></div>
+                            <div class="text-xs text-slate-600 font-mono">Số sổ/Hiệu: ${splitSerialTailHtml(r.soVaoSo || r.soHieu)}</div>
+                        </div>
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <button type="button" onclick="toggleLookupReceiveStatus('gdqp', ${realIdx})" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${btnCls} inline-flex items-center gap-1 transition cursor-pointer" title="Bấm để tích Đã nhận / Hủy nhận và ghi về Google Sheets">${btnTxt}</button>
+                                <span class="text-[11px] text-slate-500 font-mono">${rightStatus}${syncIcon}</span>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                                <button type="button" onclick="applyLookupToCompose('gdqp', ${realIdx})" class="text-[11.5px] font-bold text-blue-700 hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-file-arrow-up"></i> Nạp vào Mẫu 5
+                                </button>
+                                <button type="button" onclick="openLookupDetailModal('gdqp', ${realIdx})" class="text-[11.5px] font-bold text-slate-700 hover:text-blue-700">Chi tiết →</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if (sub === 'lang') {
+                    return `
+                    <div class="rounded-2xl border ${received ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-100 bg-rose-50/35'} hover:bg-white hover:shadow-md hover:border-blue-200 transition p-4 flex flex-col justify-between gap-2.5">
+                        <div class="space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="text-sm font-extrabold text-emerald-700 leading-snug">${escHtml(r.hoTen || '(Chưa có tên)')}</div>
+                                <span class="text-xs font-extrabold text-slate-900 shrink-0">${escHtml(r.bac || '')}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 font-mono">• <span class="text-rose-600 font-bold">${escHtml(r.ngaySinh || '')}</span></div>
+                            <div class="text-xs text-slate-600">Loại: <span class="font-bold text-slate-800">${escHtml(r.loai || '—')}</span></div>
+                            <div class="text-xs text-slate-600">Ngày thi: <span class="font-semibold text-slate-800">${escHtml(r.ngayThi || '—')}</span></div>
+                            <div class="text-xs text-slate-600 font-mono">Số vào sổ: ${splitSerialTailHtml(r.soVaoSo)}</div>
+                        </div>
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <button type="button" onclick="toggleLookupReceiveStatus('lang', ${realIdx})" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${btnCls} inline-flex items-center gap-1 transition cursor-pointer" title="Bấm để tích Đã nhận / Hủy nhận và ghi về Google Sheets">${btnTxt}</button>
+                                <span class="text-[11px] text-slate-500 font-mono">${rightStatus}${syncIcon}</span>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                                <button type="button" onclick="applyLookupToCompose('lang', ${realIdx})" class="text-[11.5px] font-bold text-blue-700 hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-file-arrow-up"></i> Nạp vào Mẫu 5
+                                </button>
+                                <button type="button" onclick="openLookupDetailModal('lang', ${realIdx})" class="text-[11.5px] font-bold text-slate-700 hover:text-blue-700">Chi tiết →</button>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                return `
+                <div class="rounded-2xl border border-blue-100 bg-blue-50/25 hover:bg-white hover:shadow-md hover:border-blue-300 transition p-4 flex flex-col justify-between gap-2.5">
+                    <div class="space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="text-sm font-extrabold text-emerald-700 leading-snug">${escHtml(r.hoTen || '(Chưa có tên)')}</div>
+                            <span class="text-xs font-extrabold text-blue-900 shrink-0">${escHtml(r.namTn || '')}</span>
+                        </div>
+                        <div class="text-xs text-slate-500 font-mono">• <span class="text-rose-600 font-bold">${escHtml(r.ngaySinh || '')}</span>${r.xepLoai ? ' • ' + escHtml(r.xepLoai) : ''}</div>
+                        <div class="text-xs text-slate-600">Ngành: <span class="font-bold text-slate-800">${escHtml(r.nganh || '—')}</span></div>
+                        <div class="text-xs text-slate-600 font-mono">Số hiệu: ${splitSerialTailHtml(r.soHieu)}</div>
+                        <div class="text-xs text-slate-600 font-mono">Số vào sổ: ${splitSerialTailHtml(r.soVaoSo)}</div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                        <button type="button" onclick="applyLookupToCompose('diploma', ${realIdx})" class="text-[11.5px] font-bold text-blue-700 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-file-arrow-up"></i> Nạp vào Mẫu 1
+                        </button>
+                        <button type="button" onclick="openLookupDetailModal('diploma', ${realIdx})" class="text-[11.5px] font-bold text-slate-700 hover:text-blue-700">Chi tiết →</button>
+                    </div>
+                </div>`;
+            }).join('') + (filtered.length > renderLimit ? `<div class="col-span-full text-center text-xs text-slate-500 py-2">Đang hiển thị ${renderLimit}/${filtered.length.toLocaleString('vi-VN')} kết quả đầu tiên. Hãy gõ thêm tên để lọc chính xác hơn.</div>` : '');
+        }
+
+        function lookupJsonpCall(url, params) {
+            return new Promise((resolve, reject) => {
+                const cbName = '__dhv_lk_exec_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => { cleanup(); reject(new Error('Hết thời gian chờ Google Apps Script phản hồi')); }, 18000);
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+                window[cbName] = (resp) => { cleanup(); resolve(resp); };
+                script.onerror = () => { cleanup(); reject(new Error('Không kết nối được link Web App /exec')); };
+                const qs = new URLSearchParams(Object.assign({}, params, { callback: cbName })).toString();
+                script.src = url + (url.includes('?') ? '&' : '?') + qs;
+                document.head.appendChild(script);
+            });
+        }
+
+        async function sendLookupActionToExec(params) {
+            const url = (lookupState.execUrl || '').trim();
+            if (!url) throw new Error('Chưa cấu hình link Web App (/exec)');
+            try {
+                const resp = await lookupJsonpCall(url, params);
+                if (resp && resp.ok) return resp;
+                throw new Error(resp && resp.error ? resp.error : 'Apps Script trả về lỗi');
+            } catch (jsonpErr) {
+                const r = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(params)
+                });
+                const txt = await r.text();
+                const parsed = JSON.parse(txt);
+                if (parsed && parsed.ok) return parsed;
+                throw new Error(parsed && parsed.error ? parsed.error : jsonpErr.message);
+            }
+        }
+
+        async function toggleLookupReceiveStatus(sub, idx) {
+            const rec = (lookupState.data[sub] || [])[idx];
+            if (!rec || (sub !== 'gdqp' && sub !== 'lang')) return;
+            const willReceive = !isReceivedStatus(rec.trangThai);
+            const ts = willReceive ? formatReceiveTimestamp() : '';
+            const statusText = willReceive ? `Đã nhận (${ts})` : 'Chưa nhận';
+
+            rec.trangThai = statusText;
+            rec.thoiGianNhan = ts;
+            if (rec.extra && typeof rec.extra === 'object') {
+                const stKey = Object.keys(rec.extra).find(k => normVnText(k).includes('trang thai'));
+                if (stKey) rec.extra[stKey] = statusText;
+                else rec.extra['Trạng thái nhận'] = statusText;
+            }
+
+            const canWriteRemote = !!(lookupState.execUrl && lookupState.execUrl.includes('/exec') && !rec.isSample);
+            if (canWriteRemote) {
+                rec._syncState = 'syncing';
+            } else {
+                rec._syncState = '';
+            }
+
+            saveLookupToStorage();
+            renderLookupCards();
+
+            if (!canWriteRemote) {
+                if (rec.isSample) {
+                    showToast(`Đã đổi trạng thái mẫu thử sang "${statusText}". Tải dữ liệu thật để đồng bộ 2 chiều!`, 'info');
+                } else {
+                    showToast(`Đã lưu tạm "${statusText}" trên máy. Dán link Web App (/exec) trong Nguồn Google Sheets / CSV để ghi thẳng về Sheets!`, 'warn');
+                }
+                return;
+            }
+
+            const sheetName = (lookupState.sources[sub] && lookupState.sources[sub].tab) || LOOKUP_SHEET_TABS[sub] || '';
+            try {
+                const resp = await sendLookupActionToExec({
+                    action: 'setLookupStatus',
+                    sheetName,
+                    rowNumber: rec.rowNumber || 0,
+                    expectedName: rec.hoTen || '',
+                    expectedSerial: rec.soVaoSo || rec.soHieu || '',
+                    statusText
+                });
+                rec._syncState = 'synced';
+                if (resp && resp.rowNumber) rec.rowNumber = resp.rowNumber;
+                saveLookupToStorage();
+                renderLookupCards();
+                showToast(`Đã đồng bộ "${statusText}" lên Google Sheets (tab ${resp.sheetName || sheetName}, dòng ${resp.rowNumber || rec.rowNumber})!`, 'success');
+            } catch (err) {
+                rec._syncState = 'error';
+                saveLookupToStorage();
+                renderLookupCards();
+                showToast(`Đã lưu trên máy nhưng chưa ghi được về Sheets: ${err && err.message ? err.message : 'lỗi kết nối'}`, 'warn');
+            }
+        }
+
+        function saveLookupExecUrl() {
+            const val = (document.getElementById('lk-inp-exec-url')?.value || '').trim();
+            if (val && !/^https:\/\/script\.google\.com\/.*\/exec/.test(val)) {
+                showToast('Link Web App phải bắt đầu bằng https://script.google.com/... và kết thúc bằng /exec', 'warn');
+                return;
+            }
+            lookupState.execUrl = val;
+            try { localStorage.setItem(LS_LOOKUP_EXEC_URL, val); } catch (e) {}
+            updateLookupSyncBadgeUI();
+            if (val) {
+                showToast('Đã lưu link đồng bộ 2 chiều (/exec)! Bấm "Kiểm tra" để xác nhận kết nối.', 'success');
+            } else {
+                showToast('Đã xóa link đồng bộ 2 chiều (chuyển về chế độ chỉ xem).', 'info');
+            }
+        }
+
+        async function testLookupExecConnection() {
+            const val = (document.getElementById('lk-inp-exec-url')?.value || '').trim();
+            if (val) {
+                lookupState.execUrl = val;
+                try { localStorage.setItem(LS_LOOKUP_EXEC_URL, val); } catch (e) {}
+            }
+            if (!lookupState.execUrl) {
+                showToast('Vui lòng dán link Web App (/exec) trước khi kiểm tra!', 'warn');
+                return;
+            }
+            try {
+                const resp = await sendLookupActionToExec({ action: 'ping' });
+                updateLookupSyncBadgeUI();
+                showToast(`Kết nối 2 chiều thành công tới "${resp.title || 'Google Sheets'}" (${(resp.sheets || []).length} tab)!`, 'success');
+            } catch (err) {
+                showToast(`Chưa kết nối được: ${err && err.message ? err.message : 'Kiểm tra lại quyền Triển khai = Bất kỳ ai'}`, 'warn');
+            }
+        }
+
+        function copyLookupGasCode() {
+            copyText(LOOKUP_GAS_SOURCE_CODE, 'Đã copy mã Apps Script đồng bộ 2 chiều Tra cứu!');
+        }
+
+        function openLookupSourceModal() {
+            const sub = lookupState.subTab;
+            const names = { gdqp: 'Chứng chỉ GDQP', lang: 'Chứng chỉ ngoại ngữ', diploma: 'Văn bằng' };
+            document.getElementById('lk-modal-title').textContent = `Nguồn dữ liệu: ${names[sub] || ''}`;
+
+            const inpExec = document.getElementById('lk-inp-exec-url');
+            if (inpExec) inpExec.value = lookupState.execUrl || '';
+            const codePre = document.getElementById('lk-gas-code-preview');
+            if (codePre) codePre.textContent = LOOKUP_GAS_SOURCE_CODE;
+            updateLookupSyncBadgeUI();
+            const m = document.getElementById('lookup-source-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeLookupSourceModal() {
+            const m = document.getElementById('lookup-source-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function mapRowsToLookupObjects(sub, headers, rows) {
+            const normHeaders = headers.map(h => normVnText(h));
+            const findCol = (keywords) => normHeaders.findIndex(h => keywords.some(k => h.includes(k)));
+
+            const cName = findCol(['ho va ten', 'ho ten', 'ten sv', 'ten']);
+            const cDob = findCol(['ngay sinh', 'nam sinh', 'sinh ngay', 'dob']);
+            const cMasv = findCol(['ma nguoi hoc', 'ma sv', 'msv', 'ma sinh vien', 'mssv']);
+            const cClass = findCol(['nganh/ lop', 'nganh/lop', 'lop/nganh', 'chuyen nganh', 'nganh']);
+            const cKhoa = findCol(['khoa', 'lop']);
+            const cRank = findCol(['xep loai', 'loai tot nghiep']);
+            const cSerial = findCol(['so hieu', 'so so/hieu', 'hieu bang', 'ma hieu']);
+            const cRegNo = findCol(['so vao so cap chung chi', 'so vao so cap bang(vi)', 'so vao so', 'vao so', 'so so']);
+            const cStatus = findCol(['trang thai nhan', 'trang thai', 'da nhan', 'nhan bang', 'nhan cc', 'tinh trang']);
+            const cRecvTime = findCol(['ngay nhan', 'thoi gian nhan', 'ghi chu']);
+            const cLevel = findCol(['bac', 'trinh do', 'diem', 'level', 'ket qua']);
+            const cType = findCol(['loai', 'chung chi', 'ngoai ngu', 'he dao tao']);
+            const cExamDate = findCol(['ngay thi', 'dot thi', 'ngay cap']);
+            const cGradYear = findCol(['nam tn', 'nam tot nghiep']);
+            const cSigner = findCol(['nguoi ky', 'hieu truong']);
+            const cDegType = findCol(['loai bang', 'van bang']);
+
+            const getVal = (row, idx) => (idx >= 0 && idx < row.length) ? String(row[idx] ?? '').trim() : '';
+
+            const out = [];
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (!Array.isArray(row) || !row.some(c => String(c ?? '').trim() !== '')) continue;
+                const extra = {};
+                headers.forEach((h, colIdx) => {
+                    const v = String(row[colIdx] ?? '').trim();
+                    if (h && v) extra[h] = v;
+                });
+                const statusRaw = getVal(row, cStatus) || 'Chưa nhận';
+                const recvTimeRaw = getVal(row, cRecvTime) || extractTimeFromStatus(statusRaw);
+                const rowNumber = i + 2; // 1-based row in Google Sheets (row 1 is header)
+
+                if (sub === 'gdqp') {
+                    const obj = {
+                        hoTen: getVal(row, cName),
+                        maSv: getVal(row, cMasv),
+                        ngaySinh: getVal(row, cDob),
+                        khoa: getVal(row, cKhoa),
+                        lopNganh: getVal(row, cClass),
+                        xepLoai: getVal(row, cRank),
+                        soHieu: getVal(row, cSerial) || getVal(row, cRegNo),
+                        soVaoSo: getVal(row, cRegNo) || getVal(row, cSerial),
+                        trangThai: statusRaw,
+                        thoiGianNhan: recvTimeRaw,
+                        rowNumber,
+                        extra
+                    };
+                    if (obj.hoTen || obj.soHieu || obj.soVaoSo || obj.maSv) out.push(obj);
+                } else if (sub === 'lang') {
+                    const obj = {
+                        hoTen: getVal(row, cName),
+                        ngaySinh: getVal(row, cDob),
+                        bac: getVal(row, cLevel),
+                        loai: getVal(row, cType),
+                        ngayThi: getVal(row, cExamDate),
+                        soVaoSo: getVal(row, cRegNo) || getVal(row, cSerial),
+                        trangThai: statusRaw,
+                        thoiGianNhan: recvTimeRaw,
+                        rowNumber,
+                        extra
+                    };
+                    if (obj.hoTen || obj.soVaoSo || obj.bac) out.push(obj);
+                } else {
+                    const obj = {
+                        hoTen: getVal(row, cName),
+                        ngaySinh: getVal(row, cDob),
+                        loaiBang: getVal(row, cDegType) || 'Bằng Cử nhân',
+                        nganh: getVal(row, cClass),
+                        namTn: getVal(row, cGradYear),
+                        xepLoai: getVal(row, cRank),
+                        soHieu: getVal(row, cSerial),
+                        soVaoSo: getVal(row, cRegNo),
+                        ngayCap: getVal(row, cExamDate),
+                        nguoiKy: getVal(row, cSigner),
+                        rowNumber,
+                        extra
+                    };
+                    if (obj.hoTen || obj.soHieu || obj.soVaoSo) out.push(obj);
+                }
+            }
+            return out;
+        }
+
+        function parseDelimitedText(text) {
+            const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim() !== '');
+            if (lines.length < 2) return { headers: [], rows: [] };
+            const delim = lines[0].includes('\t') ? '\t' : ',';
+            const parseLine = (line) => {
+                if (delim === '\t') return line.split('\t').map(s => s.trim());
+                const out = [];
+                let cur = '', inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQ = !inQ;
+                    } else if (ch === ',' && !inQ) {
+                        out.push(cur.trim()); cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                out.push(cur.trim());
+                return out;
+            };
+            return { headers: parseLine(lines[0]), rows: lines.slice(1).map(parseLine) };
+        }
+
+        function extractSheetIdFromUrl(url) {
+            const m = String(url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+            return m ? m[1] : '';
+        }
+
+        function loadGvizJsonp(sheetId, tabName) {
+            return new Promise((resolve, reject) => {
+                const cbName = '__dhv_lk_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 25000);
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+                window[cbName] = (resp) => { cleanup(); resolve(resp); };
+                script.onerror = () => { cleanup(); reject(new Error('load_error')); };
+                let url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:${cbName}`;
+                if (tabName) url += `&sheet=${encodeURIComponent(tabName)}`;
+                script.src = url;
+                document.head.appendChild(script);
+            });
+        }
+
+        async function fetchLookupFromGoogleSheet(isRefresh = false) {
+            const sub = lookupState.subTab;
+            const rawUrl = lookupState.sources[sub]?.url || DEFAULT_LOOKUP_SHEET_URL;
+            const tabName = lookupState.sources[sub]?.tab || LOOKUP_SHEET_TABS[sub] || '';
+            if (!rawUrl) {
+                showToast('Vui lòng dán link Google Sheets trước khi tải!', 'warn');
+                return;
+            }
+            const sheetId = extractSheetIdFromUrl(rawUrl);
+            try {
+                let headers = [], rows = [];
+                if (sheetId) {
+                    const gviz = await loadGvizJsonp(sheetId, tabName);
+                    if (!gviz || gviz.status === 'error' || !gviz.table) {
+                        throw new Error('Không đọc được trang tính. Hãy kiểm tra quyền Chia sẻ "Bất kỳ ai có đường liên kết (Người xem)".');
+                    }
+                    headers = (gviz.table.cols || []).map((c, i) => String(c.label || c.id || ('Cột ' + (i + 1))).trim());
+                    rows = (gviz.table.rows || []).map(r => (r.c || []).map(cell => cell ? String(cell.f ?? cell.v ?? '').trim() : ''));
+                } else {
+                    const resp = await fetch(rawUrl);
+                    if (!resp.ok) throw new Error('Không tải được link CSV.');
+                    const txt = await resp.text();
+                    const parsed = parseDelimitedText(txt);
+                    headers = parsed.headers;
+                    rows = parsed.rows;
+                }
+                const mapped = mapRowsToLookupObjects(sub, headers, rows);
+                if (mapped.length === 0) throw new Error('Trang tính không có dòng dữ liệu hợp lệ.');
+                lookupState.data[sub] = mapped;
+                lookupState.sources[sub] = { url: rawUrl, tab: tabName, updatedAt: nowTimeStr() };
+                saveLookupToStorage();
+                closeLookupSourceModal();
+                renderLookupView();
+                showToast(`Đã tải ${mapped.length.toLocaleString('vi-VN')} dòng từ Google Sheets thành công!`, 'success');
+            } catch (err) {
+                showToast(String(err && err.message ? err.message : 'Chưa tải được dữ liệu. Kiểm tra quyền Chia sẻ công khai hoặc dùng Cách 2 (dán CSV).'), 'warn');
+            }
+        }
+
+        function refreshCurrentLookupSheet() {
+            fetchLookupFromGoogleSheet(true);
+        }
+
+        function importLookupCsvFile(input) {
+            const file = input && input.files ? input.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                importLookupRawText(String(reader.result || ''));
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function importLookupRawText(rawInput = '') {
+            const sub = lookupState.subTab;
+            const txt = String(rawInput || '');
+            const { headers, rows } = parseDelimitedText(txt);
+            const mapped = mapRowsToLookupObjects(sub, headers, rows);
+            if (mapped.length === 0) {
+                showToast('Không đọc được dữ liệu. Hãy đảm bảo dòng đầu là tiêu đề cột (VD: Họ tên, Ngày sinh, Số hiệu...).', 'warn');
+                return;
+            }
+            lookupState.data[sub] = mapped;
+            lookupState.sources[sub] = { url: '', tab: '', updatedAt: nowTimeStr() };
+            saveLookupToStorage();
+            closeLookupSourceModal();
+            renderLookupView();
+            showToast(`Đã nạp ${mapped.length.toLocaleString('vi-VN')} hồ sơ vào mục tra cứu!`, 'success');
+        }
+
+        function openLookupDetailModal(sub, idx) {
+            const rec = (lookupState.data[sub] || [])[idx];
+            if (!rec) return;
+            lookupState.lastDetailRecord = { sub, idx };
+            document.getElementById('lk-detail-title').textContent = rec.hoTen || 'Chi tiết hồ sơ';
+            const body = document.getElementById('lk-detail-body');
+            const pairs = rec.extra && Object.keys(rec.extra).length > 0
+                ? Object.entries(rec.extra)
+                : Object.entries(rec).filter(([k, v]) => !['extra', 'isSample', '_syncState', 'rowNumber'].includes(k) && v);
+            body.innerHTML = pairs.map(([k, v]) => `
+                <div class="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                    <span class="font-bold text-slate-500 shrink-0">${escHtml(k)}</span>
+                    <span class="text-slate-900 font-semibold text-right break-all">${escHtml(v)}</span>
+                </div>
+            `).join('');
+
+            const btnToggle = document.getElementById('lk-detail-btn-toggle-status');
+            if (btnToggle) {
+                if (sub === 'gdqp' || sub === 'lang') {
+                    const received = isReceivedStatus(rec.trangThai);
+                    btnToggle.classList.remove('hidden');
+                    btnToggle.className = received
+                        ? 'px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition'
+                        : 'px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition';
+                    btnToggle.innerHTML = received
+                        ? '<i class="fa-regular fa-circle"></i><span>Đổi sang Chưa nhận</span>'
+                        : '<i class="fa-regular fa-circle-check"></i><span>Tích Đã nhận ngay</span>';
+                    btnToggle.onclick = async () => {
+                        await toggleLookupReceiveStatus(sub, idx);
+                        openLookupDetailModal(sub, idx);
+                    };
+                } else {
+                    btnToggle.classList.add('hidden');
+                }
+            }
+
+            const btnApply = document.getElementById('lk-detail-btn-apply');
+            btnApply.onclick = () => {
+                closeLookupDetailModal();
+                applyLookupToCompose(sub, idx);
+            };
+            const m = document.getElementById('lookup-detail-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeLookupDetailModal() {
+            const m = document.getElementById('lookup-detail-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function applyLookupToCompose(sub, idx) {
+            const rec = (lookupState.data[sub] || [])[idx];
+            if (!rec) return;
+            switchMainTab('compose');
+            if (sub === 'gdqp') {
+                setInputValSafe('t5-ten-cc', 'Chứng chỉ Giáo dục Quốc phòng An ninh');
+                appState.t5List = [{ danhXung: 'ông', hoTen: rec.hoTen || '' }];
+                renderT5PeopleInputs();
+                selectTemplate('T5', true);
+                showToast(`Đã nạp "${rec.hoTen}" (GDQP) vào Mẫu 5!`, 'success');
+            } else if (sub === 'lang') {
+                const label = ['Chứng chỉ Ngoại ngữ', rec.loai, rec.bac].filter(Boolean).join(' - ');
+                setInputValSafe('t5-ten-cc', label || 'Chứng chỉ Ngoại ngữ');
+                appState.t5List = [{ danhXung: 'ông', hoTen: rec.hoTen || '' }];
+                renderT5PeopleInputs();
+                selectTemplate('T5', true);
+                showToast(`Đã nạp "${rec.hoTen}" (${rec.loai || 'Ngoại ngữ'}) vào Mẫu 5!`, 'success');
+            } else {
+                setInputValSafe('t1-ho-ten', rec.hoTen || '');
+                setInputValSafe('t1-ngay-sinh', rec.ngaySinh || '');
+                setInputValSafe('t1-loai-bang', rec.loaiBang || 'Bằng Cử nhân');
+                setInputValSafe('t1-nganh', rec.nganh || '');
+                setInputValSafe('t1-nam-tn', rec.namTn || '');
+                setInputValSafe('t1-xep-loai', rec.xepLoai || '');
+                setInputValSafe('t1-so-hieu', rec.soHieu || '');
+                setInputValSafe('t1-so-vao-so', rec.soVaoSo || '');
+                setInputValSafe('t1-ngay-cap', rec.ngayCap || '');
+                setInputValSafe('t1-nguoi-ky', rec.nguoiKy || '');
+                selectTemplate('T1', true);
+                showToast(`Đã nạp "${rec.hoTen}" vào Mẫu 1!`, 'success');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+                // ==============================================================
+        // THỐNG KÊ SỐ LƯỢNG NHẬN CHỨNG CHỈ THEO NGÀY / TUẦN / THÁNG / NĂM
+        // ==============================================================
+        function parseReceiveDateObj(rec) {
+            const candidates = [rec.thoiGianNhan, rec.trangThai];
+            if (rec.extra && typeof rec.extra === 'object') {
+                const stKey = Object.keys(rec.extra).find(k => normVnText(k).includes('trang thai'));
+                if (stKey) candidates.push(rec.extra[stKey]);
+            }
+            for (let i = 0; i < candidates.length; i++) {
+                const s = String(candidates[i] || '').trim();
+                if (!s) continue;
+                // DD/MM/YYYY (optional HH:MM:SS before or after)
+                const mVn = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})/);
+                if (mVn) {
+                    const dd = parseInt(mVn[1], 10);
+                    const mm = parseInt(mVn[2], 10);
+                    const yyyy = parseInt(mVn[3], 10);
+                    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+                        return new Date(yyyy, mm - 1, dd);
+                    }
+                }
+                // YYYY-MM-DD
+                const mIso = s.match(/(20\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+                if (mIso) {
+                    const yyyy = parseInt(mIso[1], 10);
+                    const mm = parseInt(mIso[2], 10);
+                    const dd = parseInt(mIso[3], 10);
+                    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+                        return new Date(yyyy, mm - 1, dd);
+                    }
+                }
+            }
+            return null;
+        }
+
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function dateKeyDay(d) {
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        }
+
+        function dateLabelDay(d) {
+            return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        function getIsoWeekInfo(d) {
+            const tmp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const dayNum = (tmp.getDay() + 6) % 7; // Mon=0..Sun=6
+            const monday = new Date(tmp.getFullYear(), tmp.getMonth(), tmp.getDate() - dayNum);
+            const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+            // ISO week number via Thursday
+            const thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
+            const firstJan = new Date(thursday.getFullYear(), 0, 1);
+            const weekNo = 1 + Math.floor(((thursday - firstJan) / 86400000 - 3 + ((firstJan.getDay() + 6) % 7)) / 7);
+            const key = `${thursday.getFullYear()}-W${pad2(weekNo)}`;
+            const label = `Tuần ${pad2(weekNo)}/${thursday.getFullYear()} (${pad2(monday.getDate())}/${pad2(monday.getMonth() + 1)} – ${pad2(sunday.getDate())}/${pad2(sunday.getMonth() + 1)})`;
+            return { key, label, sortKey: dateKeyDay(monday) };
+        }
+
+        function setLookupStatsPeriod(period) {
+            lookupState.statsPeriod = period;
+            ['day', 'week', 'month', 'year'].forEach(p => {
+                const btn = document.getElementById('lk-period-' + p);
+                if (!btn) return;
+                if (p === period) {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition bg-blue-900 text-white';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition text-slate-700 hover:bg-slate-100';
+                }
+            });
+            renderLookupStatsReport();
+        }
+
+        function onLookupStatsRangeChange() {
+            const range = document.getElementById('lk-report-range')?.value || 'all';
+            const customBox = document.getElementById('lk-report-custom-dates');
+            if (customBox) customBox.classList.toggle('hidden', range !== 'custom');
+            renderLookupStatsReport();
+        }
+
+        async function refreshAllLookupSheetsForStats() {
+            const prevSub = lookupState.subTab;
+            const loadOne = async (subKey) => {
+                const src = lookupState.sources[subKey];
+                if (!src || !src.url) return 0;
+                const sheetId = extractSheetIdFromUrl(src.url);
+                if (!sheetId) return 0;
+                const gviz = await loadGvizJsonp(sheetId, src.tab || '');
+                if (!gviz || gviz.status === 'error' || !gviz.table) return 0;
+                const headers = (gviz.table.cols || []).map((c, i) => String(c.label || c.id || ('Cột ' + (i + 1))).trim());
+                const rows = (gviz.table.rows || []).map(r => (r.c || []).map(cell => cell ? String(cell.f ?? cell.v ?? '').trim() : ''));
+                const mapped = mapRowsToLookupObjects(subKey, headers, rows);
+                if (mapped.length > 0) {
+                    lookupState.data[subKey] = mapped;
+                    lookupState.sources[subKey].updatedAt = nowTimeStr();
+                    lookupState.autoFetched[subKey] = true;
+                }
+                return mapped.length;
+            };
+            try {
+                showToast('Đang tải dữ liệu mới nhất từ cả 2 tab GDQP & Ngoại ngữ...', 'info');
+                const [n1, n2] = await Promise.all([loadOne('gdqp'), loadOne('lang')]);
+                saveLookupToStorage();
+                lookupState.subTab = prevSub;
+                renderLookupView();
+                showToast(`Đã đồng bộ lại: ${n1.toLocaleString('vi-VN')} GDQP, ${n2.toLocaleString('vi-VN')} Ngoại ngữ!`, 'success');
+            } catch (e) {
+                showToast('Không thể đồng bộ lại một số tab Google Sheets. Hãy kiểm tra kết nối mạng.', 'warn');
+            }
+        }
+
+        function renderLookupStatsReport() {
+            const period = lookupState.statsPeriod || 'day';
+            const scope = document.getElementById('lk-report-scope')?.value || 'all';
+            const range = document.getElementById('lk-report-range')?.value || 'all';
+            const fromStr = document.getElementById('lk-report-from')?.value || '';
+            const toStr = document.getElementById('lk-report-to')?.value || '';
+
+            const now = new Date();
+            const todayKey = dateKeyDay(now);
+            const curWeekKey = getIsoWeekInfo(now).key;
+            const curMonthKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+            const curYearKey = String(now.getFullYear());
+
+            let minDateKey = '';
+            let maxDateKey = '';
+            if (range === '7d') {
+                const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+                minDateKey = dateKeyDay(d);
+            } else if (range === '30d') {
+                const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+                minDateKey = dateKeyDay(d);
+            } else if (range === 'year') {
+                minDateKey = `${now.getFullYear()}-01-01`;
+                maxDateKey = `${now.getFullYear()}-12-31`;
+            } else if (range === 'custom') {
+                minDateKey = fromStr || '';
+                maxDateKey = toStr || '';
+            }
+
+            const types = scope === 'all' ? ['gdqp', 'lang'] : [scope];
+            let totalReceivedAll = 0;
+            let totalWithDate = 0;
+            let countToday = 0;
+            let countWeek = 0;
+            let countMonth = 0;
+            let countYear = 0;
+
+            const bucketMap = new Map();
+            let undatedGdqp = 0;
+            let undatedLang = 0;
+
+            types.forEach(t => {
+                const list = lookupState.data[t] || [];
+                for (let i = 0; i < list.length; i++) {
+                    const rec = list[i];
+                    if (!isReceivedStatus(rec.trangThai)) continue;
+                    totalReceivedAll++;
+                    const dt = parseReceiveDateObj(rec);
+                    if (!dt) {
+                        if (range === 'all') {
+                            if (t === 'gdqp') undatedGdqp++;
+                            else undatedLang++;
+                        }
+                        continue;
+                    }
+                    totalWithDate++;
+                    const dKey = dateKeyDay(dt);
+                    const wk = getIsoWeekInfo(dt);
+                    const mKey = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
+                    const yKey = String(dt.getFullYear());
+
+                    if (dKey === todayKey) countToday++;
+                    if (wk.key === curWeekKey) countWeek++;
+                    if (mKey === curMonthKey) countMonth++;
+                    if (yKey === curYearKey) countYear++;
+
+                    if (minDateKey && dKey < minDateKey) continue;
+                    if (maxDateKey && dKey > maxDateKey) continue;
+
+                    let bKey = dKey, bLabel = dateLabelDay(dt), bSort = dKey;
+                    if (period === 'week') {
+                        bKey = wk.key;
+                        bLabel = wk.label;
+                        bSort = wk.sortKey;
+                    } else if (period === 'month') {
+                        bKey = mKey;
+                        bLabel = `Tháng ${pad2(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+                        bSort = mKey;
+                    } else if (period === 'year') {
+                        bKey = yKey;
+                        bLabel = `Năm ${dt.getFullYear()}`;
+                        bSort = yKey;
+                    }
+
+                    if (!bucketMap.has(bKey)) {
+                        bucketMap.set(bKey, { key: bKey, label: bLabel, sortKey: bSort, gdqp: 0, lang: 0 });
+                    }
+                    const bucket = bucketMap.get(bKey);
+                    if (t === 'gdqp') bucket.gdqp++;
+                    else bucket.lang++;
+                }
+            });
+
+            const rows = Array.from(bucketMap.values())
+                .sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+            if (range === 'all' && (undatedGdqp > 0 || undatedLang > 0)) {
+                rows.push({
+                    key: 'undated',
+                    label: 'Đã nhận (chưa rõ ngày)',
+                    sortKey: '0000',
+                    gdqp: undatedGdqp,
+                    lang: undatedLang
+                });
+            }
+
+            const sumGdqp = rows.reduce((acc, r) => acc + r.gdqp, 0);
+            const sumLang = rows.reduce((acc, r) => acc + r.lang, 0);
+            const sumAll = sumGdqp + sumLang;
+            lookupState.lastStatsRows = rows;
+
+            // Update KPI cards
+            const elTot = document.getElementById('lk-rp-total');
+            const elNote = document.getElementById('lk-rp-total-note');
+            const elToday = document.getElementById('lk-rp-today');
+            const elTodayLbl = document.getElementById('lk-rp-today-label');
+            const elWk = document.getElementById('lk-rp-week');
+            const elWkLbl = document.getElementById('lk-rp-week-label');
+            const elMY = document.getElementById('lk-rp-month-year');
+            const elMYLbl = document.getElementById('lk-rp-month-year-label');
+
+            if (elTot) elTot.textContent = totalReceivedAll.toLocaleString('vi-VN');
+            if (elNote) elNote.textContent = `Có mốc ngày: ${totalWithDate.toLocaleString('vi-VN')}`;
+            if (elToday) elToday.textContent = countToday.toLocaleString('vi-VN');
+            if (elTodayLbl) elTodayLbl.textContent = dateLabelDay(now);
+            if (elWk) elWk.textContent = countWeek.toLocaleString('vi-VN');
+            if (elWkLbl) elWkLbl.textContent = getIsoWeekInfo(now).label.split(' (')[0];
+            if (elMY) elMY.textContent = `${countMonth.toLocaleString('vi-VN')} / ${countYear.toLocaleString('vi-VN')}`;
+            if (elMYLbl) elMYLbl.textContent = `Tháng ${pad2(now.getMonth() + 1)}/${now.getFullYear()} • Năm ${now.getFullYear()}`;
+
+            const periodNames = { day: 'theo Ngày', week: 'theo Tuần', month: 'theo Tháng', year: 'theo Năm' };
+            const titleEl = document.getElementById('lk-rp-chart-title');
+            if (titleEl) titleEl.textContent = `Biểu đồ số lượng nhận ${periodNames[period] || ''}`;
+
+            // Render horizontal stacked bar chart
+            const chartEl = document.getElementById('lk-rp-chart');
+            if (chartEl) {
+                if (rows.length === 0) {
+                    chartEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400 font-medium">Chưa có hồ sơ đã nhận trong khoảng thời gian đã chọn.</div>`;
+                } else {
+                    const chartRows = rows.slice(0, 20);
+                    const maxVal = Math.max(...chartRows.map(r => r.gdqp + r.lang), 1);
+                    chartEl.innerHTML = chartRows.map(r => {
+                        const tot = r.gdqp + r.lang;
+                        const wGdqp = (r.gdqp / maxVal) * 100;
+                        const wLang = (r.lang / maxVal) * 100;
+                        return `
+                        <div class="grid grid-cols-[minmax(125px,180px)_1fr_54px] items-center gap-2.5 text-xs">
+                            <span class="font-semibold text-slate-700 truncate" title="${escHtml(r.label)}">${escHtml(r.label)}</span>
+                            <div class="h-5 rounded-lg bg-slate-100 overflow-hidden flex items-center" title="${escHtml(r.label)}: ${r.gdqp} GDQP, ${r.lang} Ngoại ngữ">
+                                ${r.gdqp > 0 ? `<div style="width:${wGdqp}%" class="h-full bg-blue-600 transition-all"></div>` : ''}
+                                ${r.lang > 0 ? `<div style="width:${wLang}%" class="h-full bg-emerald-500 transition-all"></div>` : ''}
+                            </div>
+                            <span class="text-right font-extrabold text-slate-900 font-mono">${tot.toLocaleString('vi-VN')}</span>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            // Render detail table
+            const tbody = document.getElementById('lk-rp-table-body');
+            const tfoot = document.getElementById('lk-rp-table-foot');
+            if (tbody) {
+                if (rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 font-medium">Không có dữ liệu thống kê khớp bộ lọc.</td></tr>`;
+                } else {
+                    tbody.innerHTML = rows.map(r => {
+                        const tot = r.gdqp + r.lang;
+                        const pct = sumAll > 0 ? ((tot / sumAll) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
+                        return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="px-4 py-2.5 font-bold text-slate-800">${escHtml(r.label)}</td>
+                            <td class="px-4 py-2.5 text-right font-mono font-semibold text-blue-700">${r.gdqp.toLocaleString('vi-VN')}</td>
+                            <td class="px-4 py-2.5 text-right font-mono font-semibold text-emerald-700">${r.lang.toLocaleString('vi-VN')}</td>
+                            <td class="px-4 py-2.5 text-right font-mono font-extrabold text-slate-900">${tot.toLocaleString('vi-VN')}</td>
+                            <td class="px-4 py-2.5 text-right font-mono text-slate-600">${pct}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
+            if (tfoot) {
+                tfoot.innerHTML = `
+                <tr>
+                    <td class="px-4 py-2.5">Tổng cộng (${rows.length} kỳ)</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-blue-800">${sumGdqp.toLocaleString('vi-VN')}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-emerald-800">${sumLang.toLocaleString('vi-VN')}</td>
+                    <td class="px-4 py-2.5 text-right font-mono text-slate-950">${sumAll.toLocaleString('vi-VN')}</td>
+                    <td class="px-4 py-2.5 text-right font-mono">100%</td>
+                </tr>`;
+            }
+        }
+
+        function exportLookupStatsCsv() {
+            const rows = lookupState.lastStatsRows || [];
+            if (rows.length === 0) {
+                showToast('Chưa có dữ liệu thống kê để xuất CSV!', 'warn');
+                return;
+            }
+            const sumAll = rows.reduce((a, r) => a + r.gdqp + r.lang, 0);
+            const lines = [['Kỳ thống kê', 'Chứng chỉ GDQP', 'Chứng chỉ ngoại ngữ', 'Tổng nhận', 'Tỷ trọng (%)'].join(',')];
+            rows.forEach(r => {
+                const tot = r.gdqp + r.lang;
+                const pct = sumAll > 0 ? ((tot / sumAll) * 100).toFixed(1) : '0';
+                const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+                lines.push([esc(r.label), r.gdqp, r.lang, tot, esc(pct + '%')].join(','));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `thong_ke_nhan_chung_chi_${lookupState.statsPeriod || 'day'}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Đã xuất bảng thống kê ra file CSV!', 'success');
+        }
+
+                loadLookupFromStorage();
+
         Object.assign(window, {
             handleGoogleEmailLogin,
             quickFillLoginEmail,
@@ -11503,6 +13133,15 @@ ${cleanedWordPage2}
             commitSaveEditedAsNewTemplate,
             restoreBaseTemplateFromModal,
             confirmRestoreBaseTemplate,
+            setLookupStatsPeriod,
+            onLookupStatsRangeChange,
+            refreshAllLookupSheetsForStats,
+            renderLookupStatsReport,
+            exportLookupStatsCsv,
+            toggleLookupReceiveStatus,
+            saveLookupExecUrl,
+            testLookupExecConnection,
+            copyLookupGasCode,
             clearActiveMajorInput,
             onMajorPickerSearchInput,
             onMajorPickerSearchKeydown,
