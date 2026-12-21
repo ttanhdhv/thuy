@@ -9007,6 +9007,29 @@ ${cleanedWordPage2}
             showToast('Đã tải bản Web khóa cứng Google Sheets! Mở file này bằng Chrome/Edge ở bất kỳ máy nào cũng tự nối sẵn 100%.', 'success');
         }
 
+        function parseGSheetsJsonText(rawText) {
+            const trimmed = String(rawText || '').trim();
+            if (!trimmed) throw new Error('EMPTY_RESPONSE');
+            if (trimmed.startsWith('<')) {
+                throw new Error('AUTH_OR_HTML_PAGE');
+            }
+            return JSON.parse(trimmed);
+        }
+
+        function formatGSheetsErrorMsg(err, defaultMsg) {
+            const code = String(err && err.message ? err.message : err || '');
+            if (code.includes('AUTH_OR_HTML_PAGE')) {
+                return 'Web App đang yêu cầu đăng nhập hoặc sai đường dẫn! Hãy triển khai lại với quyền "Bất kỳ ai (Anyone)" và dùng link kết thúc bằng /exec.';
+            }
+            if (code.includes('JSONP timeout')) {
+                return 'Google Sheets phản hồi quá chậm (timeout). Vui lòng bấm đồng bộ lại sau vài giây!';
+            }
+            if (code.includes('Failed to fetch') || code.includes('NetworkError') || code.includes('JSONP load error')) {
+                return 'Trình duyệt đang chặn kết nối trực tiếp tới Google Sheets hoặc mất mạng. Hãy mở file .html đã tải về bằng Chrome/Edge (và kiểm tra quyền Web App là "Bất kỳ ai").';
+            }
+            return defaultMsg || ('Lỗi đồng bộ Google Sheets: ' + code);
+        }
+
         async function postToGSheetsApi(url, payload) {
             try {
                 const response = await fetch(url, {
@@ -9016,19 +9039,36 @@ ${cleanedWordPage2}
                     body: JSON.stringify(payload)
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return await response.json();
+                const rawText = await response.text();
+                return parseGSheetsJsonText(rawText);
             } catch (err) {
-                // Dự phòng khi chạy từ file:// hoặc trình duyệt chặn đọc phản hồi sau redirect 302 của Google Apps Script
-                await fetch(url, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
+                if (String(err && err.message || '').includes('AUTH_OR_HTML_PAGE')) {
+                    throw err;
+                }
+                // Dự phòng khi trình duyệt chặn đọc phản hồi sau redirect 302 của Google Apps Script
+                let sentNoCors = false;
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    sentNoCors = true;
+                } catch (noCorsErr) {
+                    throw noCorsErr;
+                }
                 if (payload && payload.action === 'mergeAll') {
-                    await new Promise(r => setTimeout(r, 850));
-                    const readBack = await getFromGSheetsApi(url);
-                    if (readBack && readBack.ok) return readBack;
+                    await new Promise(r => setTimeout(r, 1400));
+                    try {
+                        const readBack = await getFromGSheetsApi(url);
+                        if (readBack && readBack.ok) return readBack;
+                    } catch (readErr) {
+                        if (sentNoCors) {
+                            return { ok: true, opaque: true, pushOnlyFallback: true };
+                        }
+                        throw readErr;
+                    }
                 }
                 return { ok: true, opaque: true };
             }
@@ -9041,7 +9081,7 @@ ${cleanedWordPage2}
                 const timer = setTimeout(() => {
                     cleanup();
                     reject(new Error('JSONP timeout'));
-                }, 12000);
+                }, 20000);
 
                 function cleanup() {
                     clearTimeout(timer);
@@ -9072,8 +9112,12 @@ ${cleanedWordPage2}
                     redirect: 'follow'
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return await response.json();
+                const rawText = await response.text();
+                return parseGSheetsJsonText(rawText);
             } catch (err) {
+                if (String(err && err.message || '').includes('AUTH_OR_HTML_PAGE')) {
+                    throw err;
+                }
                 return await getFromGSheetsJsonp(url);
             }
         }
@@ -9135,11 +9179,14 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
-                showToast(`Đã kết nối & lưu vĩnh viễn Google Sheets "${appState.gsConfig.sheetName}"!`, 'success');
+                if (res.pushOnlyFallback) {
+                    showToast('Đã lưu Link & đẩy dữ liệu lên Google Sheets! Bấm "Tải dữ liệu từ Sheets về" nếu muốn đọc danh sách mới nhất.', 'info');
+                } else {
+                    showToast(`Đã kết nối & lưu vĩnh viễn Google Sheets "${appState.gsConfig.sheetName}"!`, 'success');
+                }
             } catch (err) {
-                // Giữ nguyên URL đã lưu và thử gửi chế độ no-cors để không bị mất kết nối khi F5
                 saveGSheetsConfigToStorage();
-                showToast('Đã lưu cố định Link kết nối! Nếu chưa tải được dữ liệu về, hãy kiểm tra quyền Web App là "Bất kỳ ai (Anyone)".', 'warn');
+                showToast(formatGSheetsErrorMsg(err, 'Đã lưu cố định Link kết nối! Nếu chưa tải được dữ liệu về, hãy kiểm tra quyền Web App là "Bất kỳ ai (Anyone)".'), 'warn');
             } finally {
                 appState.isSyncingCloud = false;
                 if (btn) {
@@ -9191,9 +9238,15 @@ ${cleanedWordPage2}
                 saveGSheetsConfigToStorage();
                 populateStatMonthOptions();
                 if (appState.activeTab === 'stats') renderStatsView();
-                if (showFeedback) showToast(`Đã đồng bộ 2 chiều (${appState.printedStats.length} công văn) với Google Sheets!`, 'success');
+                if (showFeedback) {
+                    if (res.pushOnlyFallback) {
+                        showToast(`Đã đẩy ${appState.printedStats.length} công văn lên Google Sheets! Nếu cần kéo dữ liệu từ máy khác về, hãy bấm "Tải dữ liệu từ Sheets về".`, 'info');
+                    } else {
+                        showToast(`Đã đồng bộ 2 chiều (${appState.printedStats.length} công văn) với Google Sheets!`, 'success');
+                    }
+                }
             } catch (err) {
-                if (showFeedback) showToast('Đồng bộ thất bại! Dữ liệu vẫn được giữ an toàn trên máy để thử lại sau.', 'warn');
+                if (showFeedback) showToast(formatGSheetsErrorMsg(err, 'Đồng bộ thất bại! Dữ liệu vẫn được giữ an toàn trên máy để thử lại sau.'), 'warn');
             } finally {
                 appState.isSyncingCloud = false;
                 updateCloudStatusUI();
@@ -9239,7 +9292,7 @@ ${cleanedWordPage2}
                 if (appState.activeTab === 'stats') renderStatsView();
                 showToast(`Đã tải ${appState.printedStats.length} công văn từ Google Sheets về máy!`, 'success');
             } catch (err) {
-                showToast('Không thể tải dữ liệu từ Google Sheets. Hãy kiểm tra lại link Web App!', 'error');
+                showToast(formatGSheetsErrorMsg(err, 'Không thể tải dữ liệu từ Google Sheets. Hãy kiểm tra lại link Web App!'), 'error');
             } finally {
                 appState.isSyncingCloud = false;
                 updateCloudStatusUI();
